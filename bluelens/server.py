@@ -87,6 +87,9 @@ class Store:
             raise APIError("File exceeds the 10,000 physical-line limit.", 413)
         try:
             content.decode("utf-8-sig")
+        except UnicodeError as exc:
+            raise APIError("File is not valid UTF-8. Save it as UTF-8 JSONL; the current dataset was not changed.") from exc
+        try:
             parsed = parse_jsonl(content)
         except (UnicodeError, ValueError) as exc:
             raise APIError(str(exc)) from exc
@@ -108,6 +111,8 @@ def report_html(state, alert):
     evidence_ids = set(alert["evidence_ids"])
     evidence = sorted((e for e in state["events"] if e["id"] in evidence_ids),
                       key=lambda e: (datetime.fromisoformat(e["timestamp"].replace("Z", "+00:00")), e["line_number"]))
+    witness_ids = set(alert.get("witness_ids", alert["evidence_ids"]))
+    witness = [e for e in evidence if e["id"] in witness_ids]
     rows = "".join(f'<tr><td><a href="#line-{e["line_number"]}">{e["line_number"]}</a></td>'
                    f'<td>{esc(e["timestamp"])}</td><td>{esc(e["host"])}</td><td>{esc(e["user"])}</td>'
                    f'<td>{esc(e["source_ip"])}</td><td>{esc(e["result"])}</td></tr>' for e in evidence)
@@ -126,6 +131,9 @@ Alert: {esc(alert["id"])}<br>Status: {esc(record["status"])}<br>
 Interval (UTC): {esc(alert["start"])} to {esc(alert["end"])}<br>
 MITRE ATT&amp;CK context: {esc(alert["mitre"]["id"])} — {esc(alert["mitre"]["name"])}</p>
 <h2>Timeline and evidence</h2><p>Ordered by normalized UTC timestamp; line numbers refer to the original file.</p>
+<p>Qualifying witness window: {esc(witness[0]["timestamp"])} to {esc(witness[-1]["timestamp"])}.
+Source lines: {esc(", ".join(str(e["line_number"]) for e in witness))}.
+This concrete window satisfies the configured rule; the full consolidated interval may be longer.</p>
 <table><thead><tr><th>Line</th><th>Time (UTC)</th><th>Host</th><th>User</th><th>Source IP</th><th>Result</th></tr></thead><tbody>{rows}</tbody></table>
 <h2>Analyst notes</h2><pre>{esc(record["notes"] or "No analyst notes recorded.")}</pre>
 <h2>Hypotheses to test</h2><ul><li>Automated password guessing or possible password spraying.</li>

@@ -244,9 +244,22 @@ function renderDrawer() {
   if (alert) {
     const eventMap = new Map(state.events.map(item => [String(item.id), item]));
     const evidence = alert.evidence_ids.map(id => eventMap.get(String(id))).filter(Boolean).sort(chronological);
+    const witnessIds = new Set((Array.isArray(alert.witness_ids) ? alert.witness_ids : []).map(String));
+    const witness = evidence.filter(item => witnessIds.has(String(item.id)));
+    const witnessFailures = witness.filter(item => item.result === 'failure');
+    const witnessCount = alert.rule_id === 'password_spray' ? new Set(witnessFailures.map(item => item.user)).size : witnessFailures.length;
+    const witnessMetric = alert.rule_id === 'password_spray' ? 'distinct accounts with failed logins' : alert.rule_id === 'success_after_failures' ? 'failed attempts followed by a successful sign-in' : 'failed attempts';
+    const thresholdText = Number.isInteger(alert.threshold) && Number.isInteger(alert.window_seconds)
+      ? `Required: at least ${count(alert.threshold)} ${alert.rule_id === 'password_spray' ? 'distinct accounts' : 'failures'} within ${count(alert.window_seconds)} seconds.` : '';
+    const witnessSummary = witness.length ? h('div', {className: 'witness-summary'},
+      h('strong', {}, 'Qualifying window'),
+      h('p', {}, `${count(witnessCount)} ${witnessMetric}. ${thresholdText}`),
+      h('p', {className: 'mono'}, `${fullTime(witness[0].timestamp)} → ${fullTime(witness.at(-1).timestamp)}`),
+      h('p', {className: 'witness-caption'}, 'Highlighted source lines demonstrate one qualifying window. The full evidence interval may include overlapping windows.'),
+      Number.isInteger(alert.peak_count) ? h('span', {className: 'witness-peak'}, `Peak qualifying count: ${count(alert.peak_count)}`) : null) : null;
     const mitre = alert.mitre && /^https:\/\/attack\.mitre\.org\/techniques\/[A-Za-z0-9/.-]+\/?$/.test(alert.mitre.url || '') ? h('a', {className: 'mitre-link', href: alert.mitre.url, target: '_blank', rel: 'noopener noreferrer'}, `${alert.mitre.id} · ${alert.mitre.name} ↗`) : null;
-    body.append(h('section', {}, h('div', {className: 'suspicion'}, 'Suspicion requiring review. This sequence alone does not establish malicious intent or account compromise.'), h('p', {className: 'alert-explanation'}, alert.explanation), mitre, h('dl', {className: 'detail-grid'}, detail('Source IP', alert.source_ip, true), detail('Account scope', alert.users.join(', ')), detail('Window start', fullTime(alert.start)), detail('Window end', fullTime(alert.end)))));
-    body.append(h('section', {}, h('h3', {}, 'Evidence timeline', h('span', {className: 'count-badge'}, count(evidence.length))), evidence.map(item => h('div', {className: 'evidence-item'}, h('div', {className: 'evidence-top'}, h('span', {className: 'mono'}, fullTime(item.timestamp)), h('span', {}, `Line ${item.line_number}`)), h('div', {className: 'evidence-info'}, badge(item.result === 'success' ? 'Success' : 'Failure', item.result), h('strong', {}, item.user), h('span', {}, item.host)), rawEvent(item)))));
+    body.append(h('section', {}, h('div', {className: 'suspicion'}, 'Suspicion requiring review. This sequence alone does not establish malicious intent or account compromise.'), h('p', {className: 'alert-explanation'}, alert.explanation), mitre, h('dl', {className: 'detail-grid'}, detail('Source IP', alert.source_ip, true), detail('Account scope', alert.users.join(', ')), detail('Evidence interval start', fullTime(alert.start)), detail('Evidence interval end', fullTime(alert.end)))));
+    body.append(h('section', {}, h('h3', {}, 'Evidence timeline', h('span', {className: 'count-badge'}, count(evidence.length))), witnessSummary, evidence.map(item => h('div', {className: `evidence-item ${witnessIds.has(String(item.id)) ? 'witness' : ''}`}, h('div', {className: 'evidence-top'}, h('span', {className: 'mono'}, fullTime(item.timestamp)), h('span', {}, `Line ${item.line_number}`)), h('div', {className: 'evidence-info'}, badge(item.result === 'success' ? 'Success' : 'Failure', item.result), h('strong', {}, item.user), h('span', {}, item.host), witnessIds.has(String(item.id)) ? h('span', {className: 'witness-badge'}, 'Qualifying window') : null), rawEvent(item)))));
     const saved = state.investigations[alert.id] || {status: 'open', notes: ''};
     const draft = ui.drafts[alert.id] || {...saved}; ui.drafts[alert.id] = draft;
     const saveLabel = h('span', {className: 'save-label'}, draft.notes === saved.notes && draft.status === saved.status ? 'Stored locally in SQLite' : 'Unsaved changes');

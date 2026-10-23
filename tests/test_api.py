@@ -196,6 +196,22 @@ class HTTPTests(unittest.TestCase):
         status, _, _ = self.request("POST", "/api/upload?name=too-many-lines.jsonl", b"\n" * 10001)
         self.assertIn(status, (400, 413))
 
+    def test_maximum_event_count_has_complete_evidence(self):
+        # The maximum permitted line count remains below the independent byte
+        # limit. Identical source rows count separately by documented design.
+        body = jsonl([event(0)]) * 10000
+        self.assertLessEqual(len(body), 2 * 1024 * 1024)
+        state = self.api("POST", "/api/upload?name=maximum.jsonl", body)
+        self.assertEqual(state["stats"]["total"], 10000)
+        self.assertEqual(len(state["alerts"]), 1)
+        alert = state["alerts"][0]
+        self.assertEqual(alert["rule_id"], "brute_force")
+        self.assertEqual(set(alert["evidence_ids"]), set(range(1, 10001)))
+        status, _, report = self.request("GET", f"/api/reports/{alert['id']}")
+        self.assertEqual(status, 200)
+        self.assertIn(b'Original line 10000', report)
+        self.assertEqual(report.count(b'<article id="line-'), 10000)
+
     def test_missing_content_length_and_chunked_rejected(self):
         for chunked in (False, True):
             with self.subTest(chunked=chunked):
