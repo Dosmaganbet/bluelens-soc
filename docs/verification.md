@@ -36,7 +36,7 @@ Coverage includes:
   headers and a static check for unsafe DOM rendering sinks.
 - Cross-origin mutation rejection and untrusted Host rejection.
 
-## Executed results
+## Original-release executed results
 
 The environment used **Python 3.12.14**, **Node.js 24.19.0**, and Linux x86-64.
 
@@ -50,7 +50,7 @@ The environment used **Python 3.12.14**, **Node.js 24.19.0**, and Linux x86-64.
 | JavaScript syntax | `node --check bluelens/static/app.js` passed. |
 | Training-data reproducibility | Passed within the full suite; regeneration preserved the fixture bytes. |
 
-The repository contains **56 automated tests**, all executed in the final full
+The original release contained **56 automated tests**, all executed in that full
 run. The complete HTTP
 workflow was exercised against real local server instances and temporary SQLite
 databases: upload → alert → linked evidence → note/status save → restart → HTML
@@ -90,7 +90,31 @@ and capture genuine screenshots. See [CONTINUE.md](CONTINUE.md) for the exact
 checklist. Keep browser results separate from this local automated verification
 record.
 
-## GitHub verification
+## Windows import extension
+
+The read-only `python -m bluelens.windows_import` command exports existing local
+Windows Security events 4624/4625, restricted to network/remote logon types 3/10
+with usable source IPs. It preserves original XML and record IDs. It does not
+modify auditing, enable remote access, or start a live collector.
+
+The extended suite contains **86 tests: all passed in 12.546 seconds** in the
+Linux development environment. See [captured output](windows-import-test-results.txt).
+The 30 new tests cover field mapping, evidence retention, IPv4-mapped IPv6,
+local/missing IP exclusion, timestamps and ordering, size limits, atomic output,
+malformed XML, zero events, and PowerShell failure handling. They include mocked
+native process boundaries; passing them alone does not prove Windows execution.
+Python compilation and JavaScript syntax checks also passed after integration.
+
+The workflow now includes a Windows/Python 3.13 job running the full suite and
+the actual read-only Security-log export command. Its hosted outcome is recorded
+separately from the Linux results. The development container has no PowerShell;
+running the importer there correctly reports that Windows is required.
+
+See the [real Windows logs guide](real-windows-logs.ru.md) for steps and coverage
+limits. A zero-row snapshot does not establish safety. Account spelling/domain
+differences and timestamp precision reduction can affect correlations.
+
+## Original-release GitHub verification
 
 The project was uploaded to the private repository
 [`Dosmaganbet/bluelens-soc`](https://github.com/Dosmaganbet/bluelens-soc).

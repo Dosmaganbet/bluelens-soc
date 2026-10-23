@@ -4,7 +4,7 @@ A local authentication-log investigation lab for a final-year Cybersecurity stud
 
 **Every alert is a suspicion that needs verification.** BlueLens does not establish account compromise or attribute an attacker.
 
-**Validation status:** all 56 local automated tests passed, and [GitHub Actions passed on Python 3.11, 3.12 and 3.13](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/39922436070). Interactive browser checks and real screenshots remain pending because the managed preview service was unavailable; Docker was also unavailable. See the [verification record](docs/verification.md) and [remaining verification steps](docs/CONTINUE.md).
+**Validation status:** all 86 local automated tests passed, including the Windows event converter. The original 56-test release also [passed GitHub Actions on Python 3.11, 3.12 and 3.13](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/39922436070); native Windows export has a separate CI check. Interactive browser checks and real screenshots remain pending because the managed preview service was unavailable; Docker was also unavailable. See the [verification record](docs/verification.md) and [remaining verification steps](docs/CONTINUE.md).
 
 ## Run locally
 
@@ -27,6 +27,10 @@ python -m bluelens --port 8766 --db ./practice.sqlite3
 The default bind address is loopback. This is a single-user learning application, not an internet-facing SOC service; it has no multi-user authentication or authorization. Do not expose it to an untrusted network.
 
 [Краткая инструкция на русском](docs/README.ru.md)
+
+## Analyze your own Windows logs
+
+Use the [step-by-step Windows guide in Russian](docs/real-windows-logs.ru.md) to download the current version, export existing local Security events 4624/4625, and upload the resulting JSONL. The one-shot importer reads network/remote logons with usable source IPs; it does not change Windows auditing settings or collect events continuously. An empty export is not evidence that the computer is safe.
 
 ## First investigation
 
