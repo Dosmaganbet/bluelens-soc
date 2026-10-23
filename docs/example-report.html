@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>BlueLens SOC — investigation report</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:1100px;margin:40px auto;padding:0 24px;color:#172637}h1,h2{line-height:1.2}h2{margin-top:36px}.label{color:#087d78}table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid #ddd}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#f2f5f8}.notice{background:#fff5db;padding:16px}@media print{body{margin:0;font-size:11px}pre{break-inside:avoid}}</style>
+<p class="label">BLUELENS SOC / LOCAL INVESTIGATION REPORT</p>
+<h1>Successful login after repeated failures</h1><p class="notice">Suspicion requiring verification. This report does not establish an intrusion or account compromise.</p>
+<h2>Description</h2><p>Suspicious successful login after 3 earlier failures for the same IP/account within 600 seconds (threshold 3). This is a hypothesis requiring analyst verification, not proof of compromise.</p>
+<p>Dataset: suspicious.jsonl<br>SHA-256: bac8a7848b4bec642c512f8f49ffa475e9714478f69ca4c37d18340914707071<br>
+Alert: success_after_failures-d353abd98ea50dfbdfbc<br>Status: investigating<br>
+Interval (UTC): 2026-10-15T09:31:00Z to 2026-10-15T09:32:00Z<br>
+MITRE ATT&amp;CK context: T1110.001 — Password Guessing</p>
+<h2>Timeline and evidence</h2><p>Ordered by normalized UTC timestamp; line numbers refer to the original file.</p>
+<p>Qualifying witness window: 2026-10-15T09:31:00Z to 2026-10-15T09:32:00Z.
+Source lines: 52, 53, 54, 55.
+This concrete window satisfies the configured rule; the full consolidated interval may be longer.</p>
+<table><thead><tr><th>Line</th><th>Time (UTC)</th><th>Host</th><th>User</th><th>Source IP</th><th>Result</th></tr></thead><tbody><tr><td><a href="#line-52">52</a></td><td>2026-10-15T09:31:00Z</td><td>lab-auth-01</td><td>ops.demo</td><td>192.0.2.70</td><td>failure</td></tr><tr><td><a href="#line-53">53</a></td><td>2026-10-15T09:31:20Z</td><td>lab-auth-01</td><td>ops.demo</td><td>192.0.2.70</td><td>failure</td></tr><tr><td><a href="#line-54">54</a></td><td>2026-10-15T09:31:40Z</td><td>lab-auth-01</td><td>ops.demo</td><td>192.0.2.70</td><td>failure</td></tr><tr><td><a href="#line-55">55</a></td><td>2026-10-15T09:32:00Z</td><td>lab-auth-01</td><td>ops.demo</td><td>192.0.2.70</td><td>success</td></tr></tbody></table>
+<h2>Analyst notes</h2><pre>Synthetic training exercise. Hypothesis 1: password guessing followed by access. Hypothesis 2: legitimate password recovery. Verify MFA, device identity and authorized test schedules before concluding compromise.</pre>
+<h2>Hypotheses to test</h2><ul><li>Automated password guessing or possible password spraying.</li>
+<li>A legitimate user correcting a forgotten password, or stale service credentials.</li>
+<li>Shared NAT, VPN or an authorized authentication test involving multiple users.</li></ul>
+<h2>Limitations</h2><p>Authentication metadata alone cannot establish intent, password reuse, actor identity or compromise. No geolocation, device reputation, MFA context or live collection is available. Host names are retained as evidence, but account correlation uses source IP and username across hosts. Duplicate input records count as separate events. Invalid lines are excluded from detection; 0 validation error(s) occurred. Long overlapping detection windows may be consolidated.</p>
+<h2>Recommended next steps</h2><ol><li>Verify original logs, clock accuracy, account identity and whether testing was authorized.</li>
+<li>Correlate with MFA, endpoint and application-session records using approved internal sources.</li>
+<li>Ask the account owner through your organization’s approved process; document benign explanations.</li>
+<li>Escalate confirmed concerns according to the incident-response procedure. This tool performs no containment actions.</li></ol>
+<h2>Detection settings</h2><pre>{
+  &quot;brute_force_threshold&quot;: 5,
+  &quot;brute_force_window_seconds&quot;: 300,
+  &quot;spray_threshold&quot;: 4,
+  &quot;spray_window_seconds&quot;: 300,
+  &quot;success_threshold&quot;: 3,
+  &quot;success_window_seconds&quot;: 600
+}</pre>
+<h2>Original evidence</h2><article id="line-52"><h3>Original line 52</h3><pre>{&quot;timestamp&quot;:&quot;2026-10-15T09:31:00+00:00&quot;,&quot;host&quot;:&quot;lab-auth-01&quot;,&quot;user&quot;:&quot;ops.demo&quot;,&quot;source_ip&quot;:&quot;192.0.2.70&quot;,&quot;event_type&quot;:&quot;authentication&quot;,&quot;result&quot;:&quot;failure&quot;}</pre></article><article id="line-53"><h3>Original line 53</h3><pre>{&quot;timestamp&quot;:&quot;2026-10-15T09:31:20+00:00&quot;,&quot;host&quot;:&quot;lab-auth-01&quot;,&quot;user&quot;:&quot;ops.demo&quot;,&quot;source_ip&quot;:&quot;192.0.2.70&quot;,&quot;event_type&quot;:&quot;authentication&quot;,&quot;result&quot;:&quot;failure&quot;}</pre></article><article id="line-54"><h3>Original line 54</h3><pre>{&quot;timestamp&quot;:&quot;2026-10-15T09:31:40+00:00&quot;,&quot;host&quot;:&quot;lab-auth-01&quot;,&quot;user&quot;:&quot;ops.demo&quot;,&quot;source_ip&quot;:&quot;192.0.2.70&quot;,&quot;event_type&quot;:&quot;authentication&quot;,&quot;result&quot;:&quot;failure&quot;}</pre></article><article id="line-55"><h3>Original line 55</h3><pre>{&quot;timestamp&quot;:&quot;2026-10-15T09:32:00+00:00&quot;,&quot;host&quot;:&quot;lab-auth-01&quot;,&quot;user&quot;:&quot;ops.demo&quot;,&quot;source_ip&quot;:&quot;192.0.2.70&quot;,&quot;event_type&quot;:&quot;authentication&quot;,&quot;result&quot;:&quot;success&quot;}</pre></article><p>Generated 2026-10-22T21:42:46.658006+00:00 by BlueLens SOC.</p></html>
