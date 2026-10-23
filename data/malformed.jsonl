@@ -1,0 +1,8 @@
+{"timestamp":"2026-10-15T08:00:00+00:00","host":"lab-auth-01","user":"aya.demo","source_ip":"192.0.2.10","event_type":"authentication","result":"success"}
+{"timestamp":
+{"timestamp": "2026-10-15T08:00:01", "host": "lab-auth-01", "user": "aya.demo", "source_ip": "192.0.2.10", "event_type": "authentication", "result": "failure"}
+{"timestamp": "2026-10-15T08:00:02+00:00", "host": "lab-auth-01", "user": "aya.demo", "source_ip": "999.1.2.3", "event_type": "authentication", "result": "failure"}
+{"timestamp": "2026-10-15T08:00:03+00:00", "host": "lab-auth-01", "source_ip": "192.0.2.10", "event_type": "authentication", "result": "failure"}
+[]
+{"user":"a","user":"b"}
+{"timestamp": "2026-10-15T08:00:04+00:00", "host": "lab-auth-01", "user": "aya.demo", "source_ip": "192.0.2.10", "event_type": "authentication", "result": "unknown"}

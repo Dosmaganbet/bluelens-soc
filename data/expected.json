@@ -1,0 +1,58 @@
+{
+  "description": "Hand-authored expectations; never imported by the application or detectors.",
+  "settings": {
+    "brute_force_threshold": 5,
+    "brute_force_window_seconds": 300,
+    "spray_threshold": 4,
+    "spray_window_seconds": 300,
+    "success_threshold": 3,
+    "success_window_seconds": 600
+  },
+  "datasets": {
+    "normal": {
+      "events": 40,
+      "errors": 0,
+      "alerts": {
+        "brute_force": 0,
+        "password_spray": 0,
+        "success_after_failures": 0
+      }
+    },
+    "suspicious": {
+      "events": 55,
+      "errors": 0,
+      "alerts": {
+        "brute_force": 1,
+        "password_spray": 1,
+        "success_after_failures": 1
+      }
+    },
+    "boundary": {
+      "events": 36,
+      "errors": 0,
+      "alerts": {
+        "brute_force": 1,
+        "password_spray": 1,
+        "success_after_failures": 1
+      }
+    },
+    "empty": {
+      "events": 0,
+      "errors": 0,
+      "alerts": {
+        "brute_force": 0,
+        "password_spray": 0,
+        "success_after_failures": 0
+      }
+    },
+    "malformed": {
+      "events": 1,
+      "errors": 7,
+      "alerts": {
+        "brute_force": 0,
+        "password_spray": 0,
+        "success_after_failures": 0
+      }
+    }
+  }
+}
