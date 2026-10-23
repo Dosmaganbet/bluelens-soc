@@ -1,6 +1,6 @@
 # Verification record
 
-Verification date: **2026-10-23** (Asia/Qyzylorda).
+Verification date: **2026-10-23** (UTC).
 
 This record distinguishes checks performed in the cloud development environment
 from checks the environment could not execute. A CI configuration is not evidence
@@ -75,8 +75,6 @@ millisecond resolution. Reports escape hostile log fields and analyst notes.
   Source inspection and HTTP tests do not replace browser execution.
 - **Screenshots of the running application:** not captured because the browser
   preview could not be started. No mockup is presented as a runtime screenshot.
-- **Python 3.11 and 3.13 runtime tests:** configured in CI, but only Python 3.12
-  was executed in this environment.
 - **Docker Compose:** Docker was unavailable. No unverified Compose setup is
   included.
 
@@ -94,12 +92,21 @@ record.
 
 ## GitHub verification
 
-The confirmed private destination is
-[`Dosmaganbet/bluelens-soc`](https://github.com/Dosmaganbet/bluelens-soc). The
-GitHub connection is authenticated as `Dosmaganbet`, and repository write access
-has been verified. The included workflow runs on pushes and pull requests.
+The project was uploaded to the private repository
+[`Dosmaganbet/bluelens-soc`](https://github.com/Dosmaganbet/bluelens-soc).
+GitHub confirmed the owner and private visibility. Five remote milestone commits
+were inspected, and all **32 tracked files** were verified against the local
+source using their Git blob hashes. The verified source snapshot is commit
+[`61bea8a1f3a77a780fd17dd152c23ed5a4b2ac29`](https://github.com/Dosmaganbet/bluelens-soc/commit/61bea8a1f3a77a780fd17dd152c23ed5a4b2ac29),
+with tree `7e41321b769d76e40c25a7117bf8ee61d6690a73`.
 
-The remote file/commit verification and hosted CI result must be recorded against
-the final uploaded commit. Consult the [Actions runs](https://github.com/Dosmaganbet/bluelens-soc/actions)
-for that exact SHA. The 56 passing local tests do not imply a successful hosted
-CI run or execution on Python versions unavailable in the development environment.
+Hosted [GitHub Actions run 39922436070](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/39922436070)
+completed with **success** for that exact commit. All three jobs on **Python
+3.11, 3.12 and 3.13** passed Python compilation, JavaScript syntax checking and the
+56-test unit/HTTP integration suite. This remote result is separate from the local
+Python 3.12 run above. Later documentation-only commits record this result;
+consult Actions for the result associated with each later SHA.
+
+The cloud upload used GitHub's file/tree/commit APIs. Remote commit IDs differ
+from the earlier local checkpoints; file contents were verified byte-for-byte
+through Git object hashes. No unrelated repository was modified.

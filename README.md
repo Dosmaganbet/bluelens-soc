@@ -4,7 +4,7 @@ A local authentication-log investigation lab for a final-year Cybersecurity stud
 
 **Every alert is a suspicion that needs verification.** BlueLens does not establish account compromise or attribute an attacker.
 
-**Validation status:** all 56 local automated tests passed. Interactive browser checks and real screenshots remain pending because the managed preview service was unavailable; Docker was also unavailable. See the [verification record](docs/verification.md) and [remaining verification steps](docs/CONTINUE.md).
+**Validation status:** all 56 local automated tests passed, and [GitHub Actions passed on Python 3.11, 3.12 and 3.13](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/39922436070). Interactive browser checks and real screenshots remain pending because the managed preview service was unavailable; Docker was also unavailable. See the [verification record](docs/verification.md) and [remaining verification steps](docs/CONTINUE.md).
 
 ## Run locally
 
