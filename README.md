@@ -4,7 +4,7 @@ A local authentication-log investigation lab for a final-year Cybersecurity stud
 
 **Every alert is a suspicion that needs verification.** BlueLens does not establish account compromise or attribute an attacker.
 
-**Validation status:** all 86 local automated tests passed, including the Windows event converter. The original 56-test release also [passed GitHub Actions on Python 3.11, 3.12 and 3.13](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/39922436070); native Windows export has a separate CI check. Interactive browser checks and real screenshots remain pending because the managed preview service was unavailable; Docker was also unavailable. See the [verification record](docs/verification.md) and [remaining verification steps](docs/CONTINUE.md).
+**Validation status:** all 86 automated tests passed locally and in [GitHub Actions on Linux and Windows](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/39941470707). The Windows job also successfully exported five real Security events from its own runner. Interactive browser checks and real screenshots remain pending because the managed preview service was unavailable; Docker was also unavailable. See the [verification record](docs/verification.md) and [remaining verification steps](docs/CONTINUE.md).
 
 ## Run locally
 
@@ -77,7 +77,7 @@ python scripts/generate_data.py
 python -m unittest discover -s tests -v
 ```
 
-Tests cover detector positives, negatives and boundaries; timezone normalization and shuffled inputs; validation; persistence; report escaping; and HTTP workflow behavior. See [the verification record](docs/verification.md) for checks actually executed in the build environment and any unavailable checks. The included GitHub Actions workflow is configured to run the automated test suite on pushes and pull requests. Its hosted result must be checked against the specific commit in [GitHub Actions](https://github.com/Dosmaganbet/bluelens-soc/actions); it is separate from the 56 passing local tests.
+Tests cover detector positives, negatives and boundaries; timezone normalization and shuffled inputs; validation; persistence; report escaping; Windows import; and HTTP workflow behavior. See [the verification record](docs/verification.md) for checks actually executed in the build environment and any unavailable checks. The included GitHub Actions workflow runs on pushes and pull requests. Its hosted result must be checked against the specific commit in [GitHub Actions](https://github.com/Dosmaganbet/bluelens-soc/actions); it is separate from the 86 passing local tests.
 
 ## Design and learning
 

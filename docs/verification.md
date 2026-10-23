@@ -105,10 +105,32 @@ malformed XML, zero events, and PowerShell failure handling. They include mocked
 native process boundaries; passing them alone does not prove Windows execution.
 Python compilation and JavaScript syntax checks also passed after integration.
 
-The workflow now includes a Windows/Python 3.13 job running the full suite and
-the actual read-only Security-log export command. Its hosted outcome is recorded
-separately from the Linux results. The development container has no PowerShell;
-running the importer there correctly reports that Windows is required.
+Hosted [run 39941470707](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/39941470707)
+completed with **success** for commit
+`cb5e9dfb293cceb4c0f51ce099965697dbeeb6e6`. All 86 tests, Python compilation and
+JavaScript syntax passed on Ubuntu/Python 3.11, 3.12 and 3.13 and on
+Windows/Python 3.13. The Windows suite completed in 16.365 seconds.
+
+The Windows job also executed the actual local Security-log command:
+
+```text
+python -m bluelens.windows_import --hours 168 --max-events 25 --output .bluelens/windows-ci.jsonl
+Windows Security snapshot: last 168 hours; network/remote logons only.
+Examined: 5; exported: 5.
+```
+
+These were real records on the disposable GitHub-hosted Windows machine, not
+synthetic fixtures and not events from the user's laptop. The JSONL was kept
+on that runner and was not committed or uploaded as an artifact. This verifies
+the native query, XML conversion and file creation on that runner; it does not
+prove every Windows permission, audit policy or authentication protocol is covered.
+The development container has no PowerShell; running the importer there correctly
+reports that Windows is required.
+
+All **36 tracked files** in the source snapshot were verified through the GitHub
+tree API against local Git blob hashes. Its tree is
+`cbc648b372f3a3719ab8c49f5479dd5f3495b2f1`. Later documentation-only commits record
+these observations; consult Actions for their individual run results.
 
 See the [real Windows logs guide](real-windows-logs.ru.md) for steps and coverage
 limits. A zero-row snapshot does not establish safety. Account spelling/domain

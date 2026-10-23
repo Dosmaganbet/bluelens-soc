@@ -2,7 +2,7 @@
 
 The project is configured for the private repository
 [`Dosmaganbet/bluelens-soc`](https://github.com/Dosmaganbet/bluelens-soc).
-Repository access is available. **All 56 local automated tests passed.** The
+Repository access is available. **All 86 local automated tests passed.** The
 remaining development-environment gaps are interactive browser verification,
 real screenshots, and optional Docker verification. Hosted CI results are checked
 separately against the exact uploaded commit.
