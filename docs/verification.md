@@ -25,7 +25,7 @@ Environment: Linux x86-64, Python 3.13.18, Node.js 22.23.5, Playwright 1.63.0 wi
 
 | Check | Result |
 | --- | --- |
-| Unit and HTTP integration suite | **120 tests passed** in 23.8 seconds. [Captured output](results/v2.0-unit-tests.txt). |
+| Unit and HTTP integration suite | **120 tests passed** in 23.3 seconds. [Captured output](results/v2.0-unit-tests.txt). |
 | Lint | `ruff check .` with ruff 0.16.9: no findings. |
 | Frontend contract | Passed. 2 scripts compile, and 379 text keys are present in English and Russian with matching plurals and placeholders. No unsafe DOM APIs. 304 colour pairs meet WCAG AA, the lowest at 4.67:1. |
 | Python compilation | `python -m compileall -q bluelens tests scripts` passed. |
@@ -50,7 +50,7 @@ One early run failed a single check, the `u` shortcut's file chooser. The fault 
 
 ### Hosted CI
 
-GitHub Actions [run 48621225455](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48621225455) completed with **success** for commit `84d08acc0b4dbb8ec65258b3cf6d47fa8dc424f8`, the last code change:
+GitHub Actions [run 48622321615](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48622321615) completed with **success** for commit `616b614d39a413f6f8dd0bc3f77613ed3fbb2157`, the last code change:
 
 | Job | Result |
 | --- | --- |
@@ -64,18 +64,23 @@ The Windows job ran the real exporter on its disposable runner:
 ```text
 python -m bluelens.windows_import --hours 168 --max-events 25 --output .bluelens/windows-ci.jsonl
 Windows Security snapshot: last 168 hours; network/remote logons only.
-Examined: 25; exported: 25.
-LIMIT REACHED: only the newest 25 matching records were read; older activity is omitted.
+Examined: 4; exported: 4.
+File: D:\a\bluelens-soc\bluelens-soc\.bluelens\windows-ci.jsonl
+Open BlueLens, click Upload JSONL and select this file. No data was sent anywhere.
 ```
 
-These were real records on a GitHub-hosted machine, not the user's computer, and the file stayed on the runner.
+These were real records on a GitHub-hosted machine, not the user's computer, and the file stayed on the runner. Each run gets a fresh machine, so the counts vary. [Run 48621225455](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48621225455) examined and exported 25 records and reported that its 25-record limit was reached.
 
-Two earlier runs on this branch failed on Windows, and commit `678adbf` fixed both causes:
+Earlier runs on this branch found three real problems, each fixed and confirmed by a later run. Two earlier runs failed on Windows, and commit `678adbf` fixed both causes:
 
 - Binding a busy port there fails with WinError 10013, which the friendly message did not recognise.
 - A test left a SQLite connection open, and Windows refuses to delete an open file during temporary-folder cleanup.
 
-[Run 48616366772](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48616366772) confirmed the fix on every job. Documentation-only commits after the last code change have their own runs in Actions.
+[Run 48616366772](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48616366772) confirmed the fix on every job.
+
+[Run 48621687073](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48621687073) failed once on Ubuntu with Python 3.11; its other five jobs passed. The SIGTERM test exited with -15. The startup banner was printed before the SIGTERM handler was installed, so a signal sent the moment the banner appeared could still meet the default action. Commit `616b614` installs the handler first and keeps the banner inside the same `try`. Locally, a stress run sent SIGTERM the moment the banner appeared. The old code exited uncleanly in 2 of 60 runs; the fixed code stopped cleanly in 300 of 300.
+
+Documentation-only commits after the last code change have their own runs in Actions.
 
 ### Screenshots and example reports
 

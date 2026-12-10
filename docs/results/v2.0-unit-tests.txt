@@ -1,5 +1,5 @@
 # BlueLens SOC 2.0.0: python -m unittest discover -s tests -v
-# Python 3.13.18, Linux x86_64, run 2026-12-10T18:51Z
+# Python 3.13.18, Linux x86_64, run 2026-12-10T18:57Z
 
 test_no_unsafe_dom_rendering_sinks (test_api.FrontendSafetyTests.test_no_unsafe_dom_rendering_sinks) ... ok
 test_page_has_no_inline_code (test_api.FrontendSafetyTests.test_page_has_no_inline_code) ... ok
@@ -123,6 +123,6 @@ test_windows_import_ingests_real_conversion_without_the_store_lock (test_workspa
 test_windows_import_validates_options_and_reports_read_failures (test_workspace.WindowsEndpointTests.test_windows_import_validates_options_and_reports_read_failures) ... ok
 
 ----------------------------------------------------------------------
-Ran 120 tests in 23.763s
+Ran 120 tests in 23.301s
 
 OK
