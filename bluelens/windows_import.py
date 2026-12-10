@@ -149,10 +149,9 @@ def convert_event(xml_text: str) -> dict:
     return event
 
 
-def export_xml_events(xml_strings, output: Path, *, max_file_bytes=MAX_FILE_BYTES,
-                      collection_limited=False) -> dict:
-    """Write an uploadable JSONL snapshot atomically; never write partial output."""
-    output = Path(output)
+def build_export(xml_strings, *, max_file_bytes=MAX_FILE_BYTES,
+                 collection_limited=False) -> tuple[bytes, dict]:
+    """Convert records into uploadable JSONL bytes plus a summary; writes nothing."""
     skipped = Counter()
     events = []
     examined = 0
@@ -180,6 +179,20 @@ def export_xml_events(xml_strings, output: Path, *, max_file_bytes=MAX_FILE_BYTE
             "Use a smaller --hours or --max-events value, for example --max-events 100. "
             "The previous output file was not changed."
         )
+    return content, {
+        "examined": examined,
+        "exported": len(events),
+        "skipped": dict(sorted(skipped.items())),
+        "limited": bool(collection_limited),
+    }
+
+
+def export_xml_events(xml_strings, output: Path, *, max_file_bytes=MAX_FILE_BYTES,
+                      collection_limited=False) -> dict:
+    """Write an uploadable JSONL snapshot atomically; never write partial output."""
+    output = Path(output)
+    content, summary = build_export(xml_strings, max_file_bytes=max_file_bytes,
+                                    collection_limited=collection_limited)
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
@@ -190,16 +203,15 @@ def export_xml_events(xml_strings, output: Path, *, max_file_bytes=MAX_FILE_BYTE
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
-    return {
-        "examined": examined,
-        "exported": len(events),
-        "skipped": dict(sorted(skipped.items())),
-        "limited": bool(collection_limited),
-        "output": str(output.resolve()),
-    }
+    return {**summary, "output": str(output.resolve())}
 
 
-def _collect_windows_events(hours: int, max_events: int) -> dict:
+CLI_ACCESS_HINT = ("If access is denied, open PowerShell with Run as administrator "
+                   "and retry the export only. No output was replaced.")
+
+
+def _collect_windows_events(hours: int, max_events: int, *, access_hint: str = CLI_ACCESS_HINT) -> dict:
+    """Read matching Security records through Windows PowerShell; changes nothing."""
     if type(hours) is not int or not 1 <= hours <= 720:
         raise ValueError("--hours must be between 1 and 720.")
     if type(max_events) is not int or not 1 <= max_events <= 10000:
@@ -249,10 +261,7 @@ $events = @($records | Select-Object -First {max_events} | ForEach-Object {{ $_.
         raise RuntimeError("Windows log query timed out. Try a smaller --hours value.") from exc
     if completed.returncode:
         detail = completed.stderr.decode("utf-8", errors="replace").strip()
-        raise RuntimeError(
-            "Could not read Windows Security events. If access is denied, open PowerShell "
-            "with Run as administrator and retry the export only. No output was replaced.\n" + detail
-        )
+        raise RuntimeError(f"Could not read Windows Security events. {access_hint}\n{detail}".strip())
     try:
         result = json.loads(completed.stdout.decode("utf-8-sig"))
     except (ValueError, UnicodeError) as exc:

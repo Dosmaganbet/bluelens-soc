@@ -23,16 +23,76 @@ DEFAULT_SETTINGS = {
     "success_threshold": 3,
     "success_window_seconds": 600,
 }
+#: Inclusive bounds for every setting; ``*_seconds`` keys are time windows.
+THRESHOLD_LIMITS = (1, 10_000)
+WINDOW_LIMITS = (1, 86_400)
 MAX_LINE_BYTES = 65536
+REQUIRED_FIELDS = (("timestamp", 40), ("host", 255), ("user", 255),
+                   ("source_ip", 45), ("event_type", 32), ("result", 16))
 _TIMESTAMP = re.compile(
     r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?"
     r"(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$"
 )
-_RULES = {
-    "brute_force": ("Repeated failures for one account", "medium", "T1110.001", "Password Guessing", "001"),
-    "password_spray": ("Possible password spraying", "medium", "T1110.003", "Password Spraying", "003"),
-    "success_after_failures": ("Successful login after repeated failures", "high", "T1110.001", "Password Guessing", "001"),
-}
+
+#: Public rule catalog. The API exposes it so the interface and reports never
+#: duplicate rule metadata, defaults or bounds.
+RULES = (
+    {
+        "id": "brute_force",
+        "name": "Repeated failures for one account",
+        "short_name": "Repeated failures",
+        "severity": "medium",
+        "grouping": ["source_ip", "user"],
+        "metric": "failures",
+        "threshold_setting": "brute_force_threshold",
+        "window_setting": "brute_force_window_seconds",
+        "description": ("Repeated failed authentications for the same source IP and account "
+                        "within a sliding time window."),
+        "mitre": {"id": "T1110.001", "name": "Password Guessing",
+                  "url": "https://attack.mitre.org/techniques/T1110/001/"},
+    },
+    {
+        "id": "password_spray",
+        "name": "Possible password spraying",
+        "short_name": "Password spraying",
+        "severity": "medium",
+        "grouping": ["source_ip"],
+        "metric": "distinct_users",
+        "threshold_setting": "spray_threshold",
+        "window_setting": "spray_window_seconds",
+        "description": ("One source IP failing authentication across several distinct accounts "
+                        "within a sliding time window."),
+        "mitre": {"id": "T1110.003", "name": "Password Spraying",
+                  "url": "https://attack.mitre.org/techniques/T1110/003/"},
+    },
+    {
+        "id": "success_after_failures",
+        "name": "Successful login after repeated failures",
+        "short_name": "Success after failures",
+        "severity": "high",
+        "grouping": ["source_ip", "user"],
+        "metric": "prior_failures",
+        "threshold_setting": "success_threshold",
+        "window_setting": "success_window_seconds",
+        "description": ("A successful authentication preceded by failed attempts from the same "
+                        "source IP against the same account."),
+        "mitre": {"id": "T1110.001", "name": "Password Guessing",
+                  "url": "https://attack.mitre.org/techniques/T1110/001/"},
+    },
+)
+_RULES = {rule["id"]: rule for rule in RULES}
+
+
+def rule_catalog() -> list[dict]:
+    """Rule metadata with defaults and accepted bounds, safe to serialize."""
+    catalog = []
+    for rule in RULES:
+        entry = json.loads(json.dumps(rule))
+        entry["defaults"] = {"threshold": DEFAULT_SETTINGS[rule["threshold_setting"]],
+                             "window_seconds": DEFAULT_SETTINGS[rule["window_setting"]]}
+        entry["limits"] = {"threshold": list(THRESHOLD_LIMITS), "window_seconds": list(WINDOW_LIMITS)}
+        catalog.append(entry)
+    return catalog
 
 
 def validate_settings(overrides: dict | None = None) -> dict:
@@ -43,9 +103,9 @@ def validate_settings(overrides: dict | None = None) -> dict:
     for key, value in (overrides or {}).items():
         if key not in result:
             raise ValueError(f"Unknown setting: {key}.")
-        maximum = 86400 if key.endswith("_seconds") else 10000
-        if type(value) is not int or not 1 <= value <= maximum:
-            raise ValueError(f"{key} must be an integer from 1 to {maximum}.")
+        minimum, maximum = WINDOW_LIMITS if key.endswith("_seconds") else THRESHOLD_LIMITS
+        if type(value) is not int or not minimum <= value <= maximum:
+            raise ValueError(f"{key} must be an integer from {minimum} to {maximum}.")
         result[key] = value
     return result
 
@@ -78,8 +138,45 @@ def _safe_unicode(value):
         raise ValueError("JSON numbers must be finite.")
 
 
-def _time(value: str) -> datetime:
+def parse_time(value: str) -> datetime:
+    """Parse a validated RFC 3339 timestamp into an aware UTC datetime."""
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+_time = parse_time
+
+
+def _validate_event(value) -> tuple[datetime, str]:
+    if not isinstance(value, dict):
+        raise ValueError("Each line must contain a JSON object.")
+    _safe_unicode(value)
+    for key, maximum in REQUIRED_FIELDS:
+        if key not in value:
+            raise ValueError(f"Missing required field: {key}.")
+        if not isinstance(value[key], str) or not value[key].strip():
+            raise ValueError(f"{key} must be a non-empty string.")
+        if len(value[key]) > maximum:
+            raise ValueError(f"{key} must be at most {maximum} characters.")
+        if any(ord(c) < 32 or ord(c) == 127 for c in value[key]):
+            raise ValueError(f"{key} must not contain control characters.")
+    stamp = value["timestamp"]
+    if not _TIMESTAMP.fullmatch(stamp) or stamp.endswith("-00:00"):
+        raise ValueError("timestamp must be RFC 3339 with a known timezone, e.g. 2026-01-15T09:00:00+05:00.")
+    try:
+        when = parse_time(stamp)
+    except (ValueError, OverflowError):
+        raise ValueError("timestamp contains an invalid date, time, or UTC range.") from None
+    try:
+        if "%" in value["source_ip"]:
+            raise ValueError()
+        address = str(ipaddress.ip_address(value["source_ip"]))
+    except ValueError:
+        raise ValueError("source_ip must be a valid IPv4 or IPv6 address without a zone ID.") from None
+    if value["event_type"] != "authentication":
+        raise ValueError("event_type must be authentication.")
+    if value["result"] not in ("success", "failure"):
+        raise ValueError("result must be success or failure.")
+    return when, address
 
 
 def parse_jsonl(content: bytes) -> dict:
@@ -100,36 +197,7 @@ def parse_jsonl(content: bytes) -> dict:
                 raise ValueError(f"Line exceeds {MAX_LINE_BYTES} bytes.")
             raw_line = byte_line.decode("utf-8")
             value = json.loads(raw_line, object_pairs_hook=_object, parse_constant=_nonfinite)
-            if not isinstance(value, dict):
-                raise ValueError("Each line must contain a JSON object.")
-            _safe_unicode(value)
-            for key, maximum in (("timestamp", 40), ("host", 255), ("user", 255),
-                                 ("source_ip", 45), ("event_type", 32), ("result", 16)):
-                if key not in value:
-                    raise ValueError(f"Missing required field: {key}.")
-                if not isinstance(value[key], str) or not value[key].strip():
-                    raise ValueError(f"{key} must be a non-empty string.")
-                if len(value[key]) > maximum:
-                    raise ValueError(f"{key} must be at most {maximum} characters.")
-                if any(ord(c) < 32 or ord(c) == 127 for c in value[key]):
-                    raise ValueError(f"{key} must not contain control characters.")
-            stamp = value["timestamp"]
-            if not _TIMESTAMP.fullmatch(stamp) or stamp.endswith("-00:00"):
-                raise ValueError("timestamp must be RFC 3339 with a known timezone, e.g. 2026-01-15T09:00:00+05:00.")
-            try:
-                when = _time(stamp)
-            except (ValueError, OverflowError):
-                raise ValueError("timestamp contains an invalid date, time, or UTC range.") from None
-            try:
-                if "%" in value["source_ip"]:
-                    raise ValueError()
-                address = str(ipaddress.ip_address(value["source_ip"]))
-            except ValueError:
-                raise ValueError("source_ip must be a valid IPv4 or IPv6 address without a zone ID.") from None
-            if value["event_type"] != "authentication":
-                raise ValueError("event_type must be authentication.")
-            if value["result"] not in ("success", "failure"):
-                raise ValueError("result must be success or failure.")
+            when, address = _validate_event(value)
             events.append({
                 "id": number, "line_number": number,
                 "timestamp": when.isoformat().replace("+00:00", "Z"),
@@ -151,34 +219,42 @@ def parse_jsonl(content: bytes) -> dict:
     return {"events": events, "errors": errors}
 
 
-def _alert(rule, evidence, witness, threshold, window, peak):
-    name, severity, technique, technique_name, suffix = _RULES[rule]
-    users = sorted({e["user"] for e in evidence})
+def _explanation(rule: str, peak: int, threshold: int, window: int) -> str:
     if rule == "brute_force":
-        explanation = (f"Suspected password guessing: at least {peak} failed logins "
-                       f"for the same IP/account within {window} seconds (threshold {threshold}).")
+        text = (f"Suspected password guessing: at least {peak} failed logins "
+                f"for the same IP/account within {window} seconds (threshold {threshold}).")
     elif rule == "password_spray":
-        explanation = (f"Suspected password spraying: failures for at least {peak} distinct accounts "
-                       f"from one IP within {window} seconds (threshold {threshold}). "
-                       "Passwords are not logged, so spraying cannot be confirmed.")
+        text = (f"Suspected password spraying: failures for at least {peak} distinct accounts "
+                f"from one IP within {window} seconds (threshold {threshold}). "
+                "Passwords are not logged, so spraying cannot be confirmed.")
     else:
-        explanation = (f"Suspicious successful login after {peak} earlier failures for the same "
-                       f"IP/account within {window} seconds (threshold {threshold}).")
+        text = (f"Suspicious successful login after {peak} earlier failures for the same "
+                f"IP/account within {window} seconds (threshold {threshold}).")
     if rule != "success_after_failures":
-        explanation += " Overlapping qualifying windows are consolidated."
-    explanation += " This is a hypothesis requiring analyst verification, not proof of compromise."
+        text += " Overlapping qualifying windows are consolidated."
+    return text + " This is a hypothesis requiring analyst verification, not proof of compromise."
+
+
+def _alert(rule, evidence, witness, threshold, window, peak):
+    meta = _RULES[rule]
     identity = {"rule": rule, "evidence": [(e["id"], e["timestamp"], e["source_ip"], e["user"], e["result"]) for e in evidence]}
     digest = sha256(json.dumps(identity, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:20]
+    results = Counter(e["result"] for e in evidence)
+    start, end = evidence[0]["timestamp"], evidence[-1]["timestamp"]
     return {
-        "id": f"{rule}-{digest}", "rule_id": rule, "rule_name": name,
-        "explanation": explanation, "start": evidence[0]["timestamp"],
-        "end": evidence[-1]["timestamp"], "source_ip": evidence[0]["source_ip"],
-        "users": users, "evidence_ids": [e["id"] for e in evidence],
+        "id": f"{rule}-{digest}", "rule_id": rule, "rule_name": meta["name"],
+        "explanation": _explanation(rule, peak, threshold, window),
+        "start": start, "end": end,
+        "duration_seconds": (parse_time(end) - parse_time(start)).total_seconds(),
+        "source_ip": evidence[0]["source_ip"],
+        "users": sorted({e["user"] for e in evidence}),
+        "hosts": sorted({e["host"] for e in evidence}),
+        "evidence_ids": [e["id"] for e in evidence],
         "witness_ids": [e["id"] for e in witness],
+        "failure_count": results["failure"], "success_count": results["success"],
         "threshold": threshold, "window_seconds": window, "peak_count": peak,
-        "severity": severity,
-        "mitre": {"id": technique, "name": technique_name,
-                  "url": f"https://attack.mitre.org/techniques/T1110/{suffix}/"},
+        "severity": meta["severity"],
+        "mitre": dict(meta["mitre"]),
     }
 
 
@@ -219,7 +295,7 @@ def _failure_windows(items, rule, threshold, window, distinct=False):
 def detect(events: list, settings: dict | None = None) -> list:
     """Run the three local heuristics on validated events in UTC time order."""
     settings = validate_settings(settings)
-    ordered = sorted(((_time(e["timestamp"]), e) for e in events),
+    ordered = sorted(((parse_time(e["timestamp"]), e) for e in events),
                      key=lambda item: (item[0], item[1]["result"] != "success", item[1]["id"]))
     pairs, addresses = defaultdict(list), defaultdict(list)
     for when, event in ordered:
@@ -250,4 +326,19 @@ def detect(events: list, settings: dict | None = None) -> list:
     for items in addresses.values():
         alerts.extend(_failure_windows(items, "password_spray", settings["spray_threshold"],
                                        settings["spray_window_seconds"], distinct=True))
-    return sorted(alerts, key=lambda a: (_time(a["start"]), a["rule_id"], a["id"]))
+    return sorted(alerts, key=lambda a: (parse_time(a["start"]), a["rule_id"], a["id"]))
+
+
+def summarize(events: list) -> dict:
+    """Population statistics computed only from accepted events."""
+    results = Counter(e["result"] for e in events)
+    times = [parse_time(e["timestamp"]) for e in events]
+    iso = lambda moment: moment.isoformat().replace("+00:00", "Z")  # noqa: E731
+    return {
+        "total": len(events), "success": results["success"], "failure": results["failure"],
+        "users": len({e["user"] for e in events}),
+        "source_ips": len({e["source_ip"] for e in events}),
+        "hosts": len({e["host"] for e in events}),
+        "first_seen": iso(min(times)) if times else None,
+        "last_seen": iso(max(times)) if times else None,
+    }
