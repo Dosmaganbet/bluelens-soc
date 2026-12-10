@@ -392,7 +392,7 @@ class ReportTests(ServerCase):
         self.api("PUT", f"/api/investigations/{alert['id']}", {"status": "closed", "notes": "Проверено."})
         report = self.request("GET", f"/api/reports/{alert['id']}?lang=ru")[2].decode("utf-8")
         self.assertIn("Хронология и доказательства", report)
-        self.assertIn("История дела", report)
+        self.assertIn("История кейса", report)
         self.assertIn("Проверено.", report)
         self.assertEqual(report.count('<article id="line-'), len(alert["evidence_ids"]))
         self.assertIn("Исходная строка 1", report)
