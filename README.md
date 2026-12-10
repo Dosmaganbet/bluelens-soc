@@ -4,7 +4,7 @@
 
 **A local, offline lab for investigating authentication logs.** Import a JSONL file or your own Windows Security events, review explainable detections, follow every alert back to the original log lines, and record what you concluded and why.
 
-Built as a final-year Cybersecurity project at Astana IT University. **Every alert is a suspicion that needs verification.** BlueLens never claims that an account was compromised, and it never names an attacker.
+**Every alert is a suspicion that needs verification.** BlueLens never claims that an account was compromised or names an attacker.
 
 ![BlueLens overview: authentication KPIs, sign-in activity with alert spans, case status and detections by rule](docs/screenshots/overview.png)
 
@@ -47,7 +47,7 @@ Built as a final-year Cybersecurity project at Astana IT University. **Every ale
 
 ## Quick start
 
-Requires **Python 3.11 or later** and nothing else: no packages, no build step, no account, no internet connection.
+Requires only **Python 3.11 or later**: no packages, build step or internet connection.
 
 ```bash
 git clone https://github.com/Dosmaganbet/bluelens-soc.git
@@ -55,7 +55,7 @@ cd bluelens-soc
 python -m bluelens
 ```
 
-Open **http://127.0.0.1:8765**, or add `--open` to launch the browser. If your Python is called `python3` or `py`, use that name instead. A downloaded ZIP works the same way: extract it, open a terminal in the folder that contains `README.md`, and run `python -m bluelens`.
+Open **http://127.0.0.1:8765**, or add `--open` to launch the browser. Use `python3` or `py` if that is your Python's name. From a downloaded ZIP: extract it, open a terminal in the folder with `README.md`, and run the same command.
 
 Datasets, settings, notes and statuses are saved in the SQLite file printed at startup. By default this is `./.bluelens/bluelens.sqlite3`. Stop with `Ctrl+C`.
 
@@ -67,7 +67,7 @@ Datasets, settings, notes and statuses are saved in the SQLite file printed at s
 | `--host ADDRESS`, `--allow-host NAME` | Listen on another address, or accept another Host name such as a preview proxy. The default is your own computer only. There is no login, so never expose BlueLens to an untrusted network. |
 | `--access-log` | Print each request. |
 
-To install it as a command instead, run `pip install .` from the project folder. This adds `bluelens` and `bluelens-windows-import`, with the training datasets included.
+`pip install .` installs the `bluelens` and `bluelens-windows-import` commands with the training datasets.
 
 [Инструкция на русском](docs/README.ru.md)
 
@@ -81,7 +81,7 @@ To install it as a command instead, run `pip install .` from the project folder.
 6. Use **Export report** for a self-contained HTML write-up, or download the summary report and CSV files.
 7. In **Detection rules**, raise a threshold and check the preview before you save. **Restore defaults** brings back the original cases with your notes.
 
-The in-app **Analyst guide** and the [learning guide](docs/learning-guide.md) explain the rules, their blind spots, and how to reason about them. See real reports exported from the training scenario: [one case](docs/example-report.html) and [the whole dataset](docs/example-summary.html), also in Russian ([case](docs/example-report.ru.html), [summary](docs/example-summary.ru.html)). GitHub shows HTML files as source code; download one and open it in a browser to see it as an analyst would.
+The in-app **Analyst guide** and the [learning guide](docs/learning-guide.md) explain the rules and their blind spots. Example reports from the training scenario: [one case](docs/example-report.html) and [the whole dataset](docs/example-summary.html), also in Russian ([case](docs/example-report.ru.html), [summary](docs/example-summary.ru.html)). GitHub shows HTML as source code; download a file and open it in a browser.
 
 ## Analyze your own Windows logs
 
@@ -141,7 +141,7 @@ The training data uses fictional identities and documentation-only IP address ra
 | Frontend contract | `node scripts/check_frontend.mjs` | <ul><li>Both scripts compile</li><li>All 379 text keys exist in English and Russian, with matching plurals and placeholders</li><li>No unsafe DOM APIs</li><li>All 304 text and badge colour pairs meet WCAG AA contrast in both themes</li></ul> |
 | 18-step browser check | `npm install --no-save playwright`<br>`npx playwright install chromium`<br>`node scripts/browser_check.mjs` | <ul><li>The whole analyst workflow in Chromium, against a real server that is restarted midway</li><li>Fails on any console error, CSP violation or server error</li></ul> |
 
-GitHub Actions runs these checks on every push. Tests run on Ubuntu with Python 3.11, 3.12 and 3.13, and on Windows. The Windows job also exports real Security events from its runner. CI also installs the package and runs the browser check. Results, with dates and versions, are recorded in [docs/verification.md](docs/verification.md). Node.js is used only for these developer checks; BlueLens itself never needs it.
+GitHub Actions runs these checks on every push: tests on Ubuntu (Python 3.11–3.13) and Windows, where the job also exports real Security events, plus package installation and the browser check. Results are recorded in [docs/verification.md](docs/verification.md). Node.js is needed only for these checks, not for BlueLens.
 
 `node scripts/browser_check.mjs --screenshots docs/screenshots` regenerates the screenshots above from a fresh workspace.
 
@@ -172,7 +172,7 @@ tests/               unit and HTTP integration tests
 - [JSONL contract](docs/schema.md)
 - [Changelog](CHANGELOG.md)
 
-BlueLens deliberately uses **Python's standard library, SQLite and browser-native HTML, CSS and JavaScript**, with no frameworks. This avoids installing dependencies or compiling a frontend before the first run, and the whole application stays readable in an afternoon. The trade-off is a smaller ecosystem and more hand-written HTTP and UI code, which the tests and the browser check cover.
+BlueLens uses only **Python's standard library, SQLite and plain HTML, CSS and JavaScript**, with no frameworks, so there is nothing to install or build. The cost is more hand-written HTTP and UI code, which the tests and the browser check cover.
 
 ## Scope and limitations
 
@@ -183,6 +183,6 @@ Threshold rules have blind spots:
 - They can miss slow or distributed attacks.
 - They can flag benign activity, such as shared NAT addresses, stale saved passwords, service retries, or ordinary typing mistakes.
 
-Other factors affect how results should be read: missing events, duplicated source records, inaccurate clocks, and account names that collide across systems. Duplicate JSON keys are rejected, but identical event lines are kept as separate evidence. Data is stored locally in unencrypted SQLite. Exported reports can contain usernames, addresses, raw events and analyst notes, so review them before sharing.
+Results are also affected by missing events, duplicated records, inaccurate clocks and account names shared across systems. Duplicate JSON keys are rejected, but identical event lines are kept as separate evidence. Data is stored locally in unencrypted SQLite. Exported reports can contain usernames, addresses, raw events and analyst notes, so review them before sharing.
 
 Licensed under [MIT](LICENSE).
