@@ -7,6 +7,8 @@
 // 2. Every interface text key used by app.js exists in English and Russian.
 // 3. Both languages have the same keys, kinds of value and {placeholders}.
 // 4. No script uses an HTML-parsing or code-evaluating API.
+// 5. Every text colour token meets WCAG AA (4.5:1) on every surface token, and
+//    badge text on its tinted badge background, in both themes.
 import {readFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -122,8 +124,59 @@ for (const name of scripts) {
   }
 }
 
+// ------------------------------------------------------------------ 5. contrast
+const css = readFileSync(join(staticDir, 'styles.css'), 'utf8');
+const themeTokens = selector => {
+  const start = css.indexOf(`${selector} {`);
+  if (start < 0) return fail(`styles.css has no ${selector} block`) ?? {};
+  const body = css.slice(start, css.indexOf('\n}', start));
+  return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(match => [match[1], match[2].trim()]));
+};
+// A colour as [r, g, b]; translucent colours are composited over `under`.
+const colour = (value, under) => {
+  const hex = /^#([0-9a-f]{6})$/i.exec(value);
+  if (hex) return [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16));
+  const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(value);
+  if (rgba && under) return [1, 2, 3].map(i => Number(rgba[i]) * Number(rgba[4]) + under[i - 1] * (1 - Number(rgba[4])));
+  return null;
+};
+const luminance = rgb => {
+  const [r, g, b] = rgb.map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a, b) => {
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+};
+const TEXT_TOKENS = ['text', 'text-2', 'text-3', 'accent-text', 'sev-high-text', 'sev-medium-text', 'success-text',
+  'status-open-text', 'status-closed-text', 'json-key', 'json-str', 'json-num', 'json-bool'];
+const SURFACES = ['bg', 'side', 'surface', 'surface-2', 'surface-3', 'surface-elev', 'input-bg', 'code-bg'];
+const BADGES = [['sev-high-text', 'sev-high-soft'], ['sev-medium-text', 'sev-medium-soft'], ['success-text', 'success-soft'],
+  ['status-open-text', 'status-open-soft'], ['status-closed-text', 'status-closed-soft'], ['accent-text', 'accent-soft']];
+let lowest = Infinity;
+let pairs = 0;
+const require45 = (fg, bg, label) => {
+  if (!fg || !bg) return fail(`contrast: cannot read ${label}`);
+  const value = ratio(fg, bg);
+  lowest = Math.min(lowest, value);
+  pairs += 1;
+  if (value < 4.5) fail(`contrast ${value.toFixed(2)}:1 is below 4.5:1 for ${label}`);
+};
+for (const theme of ['dark', 'light']) {
+  const tokens = themeTokens(`[data-theme="${theme}"]`);
+  for (const surface of SURFACES) {
+    const base = colour(tokens[surface] ?? '');
+    for (const text of TEXT_TOKENS) require45(colour(tokens[text] ?? '', base), base, `${theme} --${text} on --${surface}`);
+    for (const [text, soft] of BADGES) {
+      const tint = colour(tokens[soft] ?? '', base);
+      require45(colour(tokens[text] ?? '', tint), tint, `${theme} --${text} on --${soft} over --${surface}`);
+    }
+  }
+}
+
 if (failures.length) {
   console.error(`Frontend check failed (${failures.length}):\n  ${failures.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`Frontend check passed: ${scripts.length} scripts compile, ${used.size} text keys present in en and ru, no unsafe APIs.`);
+console.log(`Frontend check passed: ${scripts.length} scripts compile, ${used.size} text keys present in en and ru, `
+  + `no unsafe APIs, ${pairs} colour pairs meet WCAG AA (lowest ${lowest.toFixed(2)}:1).`);
