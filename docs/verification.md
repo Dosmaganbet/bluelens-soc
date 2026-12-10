@@ -50,7 +50,7 @@ One early run failed a single check, the `u` shortcut's file chooser. The fault 
 
 ### Hosted CI
 
-GitHub Actions [run 48622321615](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48622321615) completed with **success** for commit `616b614d39a413f6f8dd0bc3f77613ed3fbb2157`, the last code change:
+GitHub Actions [run 48622321615](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48622321615) completed with **success** for commit `b10251d2a2cd1f5531e5a1dd855164768c792c6f`, the last code change. Commit hashes were rewritten afterwards to correct the author; file contents are unchanged, so the run page shows the earlier hash.
 
 | Job | Result |
 | --- | --- |
@@ -71,7 +71,7 @@ Open BlueLens, click Upload JSONL and select this file. No data was sent anywher
 
 These were real records on a GitHub-hosted machine, not the user's computer, and the file stayed on the runner. Each run gets a fresh machine, so the counts vary. [Run 48621225455](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48621225455) examined and exported 25 records and reported that its 25-record limit was reached.
 
-Earlier runs on this branch found three real problems, each fixed and confirmed by a later run. Two earlier runs failed on Windows, and commit `678adbf` fixed both causes:
+Earlier runs on this branch found three real problems, each fixed and confirmed by a later run. Two earlier runs failed on Windows, and commit `9cd0daf` fixed both causes:
 
 - Binding a busy port there fails with WinError 10013, which the friendly message did not recognise.
 - A test left a SQLite connection open, and Windows refuses to delete an open file during temporary-folder cleanup.
