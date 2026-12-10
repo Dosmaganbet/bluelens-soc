@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import errno
+import os
 from pathlib import Path
 import signal
 import sys
@@ -52,8 +53,12 @@ def main(argv=None) -> int:
         server = create_server(host=args.host, port=args.port, db_path=args.db,
                                allowed_hosts=args.allow_host, access_log=args.access_log)
     except OSError as exc:
-        if exc.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", -1)):
-            print(f"BlueLens: port {args.port} is already in use. Is BlueLens already running? "
+        in_use = exc.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", -1))
+        # Windows answers "access forbidden" (WSAEACCES) for a port another program holds or the system reserves.
+        blocked = os.name == "nt" and getattr(exc, "winerror", None) == 10013
+        if in_use or blocked:
+            reason = "is already in use" if in_use else "is already in use or reserved by Windows"
+            print(f"BlueLens: port {args.port} {reason}. Is BlueLens already running? "
                   f"Open {_url(args.host, args.port)} or start with --port {args.port + 1}.", file=sys.stderr)
         else:
             print(f"BlueLens: cannot start on {args.host}:{args.port}: {exc.strerror or exc}", file=sys.stderr)

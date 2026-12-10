@@ -238,7 +238,8 @@ class LibraryTests(ServerCase):
         self.assertEqual((gone["events"], gone["alerts"], gone["datasets"]), ([], [], []))
         again = self.upload(SUSPICIOUS, "first.jsonl")  # Same bytes, same identity: no stale notes return.
         self.assertEqual(again["investigations"], {})
-        rows = sqlite3.connect(self.db).execute("SELECT COUNT(*) FROM investigation_history").fetchone()[0]
+        with contextlib.closing(sqlite3.connect(self.db)) as db:  # Windows cannot delete an open database file.
+            rows = db.execute("SELECT COUNT(*) FROM investigation_history").fetchone()[0]
         self.assertEqual(rows, 0)
 
     def test_library_mutations_require_same_origin(self):
