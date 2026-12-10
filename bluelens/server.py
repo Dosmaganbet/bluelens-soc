@@ -321,6 +321,7 @@ class BlueLensServer(ThreadingHTTPServer):
         state = self.store.state()
         state["guidance"] = GUIDANCE
         state["capabilities"] = {"windows_import": os.name == "nt"}
+        state["workspace"] = {"path": self.store.path}  # Where the analyst's library lives on disk.
         return state
 
     def server_close(self):

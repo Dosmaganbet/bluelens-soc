@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import re
 from pathlib import Path
 import tempfile
 import threading
@@ -317,12 +318,32 @@ class HTTPTests(unittest.TestCase):
 
 
 class FrontendSafetyTests(unittest.TestCase):
+    STATIC = ROOT / "bluelens" / "static"
+
     def test_no_unsafe_dom_rendering_sinks(self):
-        # This static check supplements, but does not replace, browser QA.
-        source = (ROOT / "bluelens" / "static" / "app.js").read_text(encoding="utf-8")
-        self.assertNotRegex(source, r"\.(?:innerHTML|outerHTML)\s*=")
-        self.assertNotRegex(source, r"\b(?:eval|document\.write)\s*\(")
-        self.assertNotIn("insertAdjacentHTML(", source)
+        # This static check supplements, but does not replace, browser QA
+        # (scripts/check_frontend.mjs and scripts/browser_check.mjs).
+        scripts = sorted(self.STATIC.glob("*.js"))
+        self.assertGreaterEqual(len(scripts), 2)
+        for path in scripts:
+            with self.subTest(script=path.name):
+                source = path.read_text(encoding="utf-8")
+                self.assertNotRegex(source, r"\.(?:innerHTML|outerHTML)\b")
+                self.assertNotRegex(source, r"\b(?:eval|document\.write)\s*\(")
+                self.assertNotRegex(source, r"new\s+Function\b")
+                self.assertNotIn("insertAdjacentHTML", source)
+                # The CSP has no 'unsafe-inline' for styles: style only through the CSSOM.
+                self.assertNotRegex(source, r"setAttribute\(\s*['\"]style['\"]")
+
+    def test_page_has_no_inline_code(self):
+        page = (self.STATIC / "index.html").read_text(encoding="utf-8")
+        self.assertNotRegex(page, r"<script(?![^>]*\bsrc=)[^>]*>")  # every script is an external file
+        self.assertNotRegex(page, r"\sstyle\s*=")
+        self.assertNotRegex(page, r"\son[a-z]+\s*=")
+        # i18n.js must run before app.js, which reads what it defines.
+        self.assertLess(page.index('src="/i18n.js"'), page.index('src="/app.js"'))
+        for name in re.findall(r'(?:src|href)="/([^"]+)"', page):
+            self.assertTrue((self.STATIC / name).is_file(), name)
 
 
 if __name__ == "__main__":
