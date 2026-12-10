@@ -1129,7 +1129,7 @@ a.tag:hover { color: var(--accent-text); }
 .rule-text { color: var(--text-2); font-size: 13.5px; }
 .rule-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rule .field-row { margin-top: auto; }
-.rule-preview { font-size: 12.5px; font-weight: 650; }
+.rule-preview { font-size: 12.5px; font-weight: 600; color: var(--text-3); }
 .delta-up { color: var(--sev-medium-text); }
 .delta-down { color: var(--accent-text); }
 .rules-bar {

@@ -1430,6 +1430,7 @@
     const refreshLabel = () => {
       saveLabel.className = `save-state ${isDirty() ? 'is-dirty' : ''}`;
       saveLabel.textContent = isDirty() ? t('drawer.unsaved') : saved.updated_at ? t('drawer.savedAgo', {when: fmtRelative(saved.updated_at)}) : t('drawer.notSaved');
+      if (saveButton) saveButton.disabled = !isDirty(); // Nothing to save: no empty history entries.
     };
     const counter = h('span', {class: 'field-hint notes-count'});
     const notes = h('textarea', {class: 'input textarea', id: 'notes', rows: 7, maxlength: state.limits.max_notes, value: draft.notes,
@@ -1445,7 +1446,9 @@
         h('input', {type: 'radio', name: 'case-status', value: status, checked: draft.status === status,
           onChange: () => { draft.status = status; refreshLabel(); }}),
         h('span', {}, label('status', status)))));
+    let saveButton = null;
     const save = async () => {
+      if (!isDirty() || saveButton.disabled) return;
       saveButton.disabled = true;
       saveLabel.textContent = t('drawer.saving');
       try {
@@ -1462,7 +1465,7 @@
         toast(error.message, 'error');
       }
     };
-    const saveButton = button({text: t('drawer.save'), iconName: 'check', variant: 'primary', onClick: save, title: 'Ctrl + Enter'});
+    saveButton = button({text: t('drawer.save'), iconName: 'check', variant: 'primary', onClick: save, title: 'Ctrl + Enter'});
     notes.addEventListener('keydown', keyEvent => {
       if ((keyEvent.ctrlKey || keyEvent.metaKey) && (keyEvent.key === 'Enter' || keyEvent.key.toLowerCase() === 's')) { keyEvent.preventDefault(); save(); }
     });
