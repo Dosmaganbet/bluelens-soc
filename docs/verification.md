@@ -50,7 +50,7 @@ One early run failed a single check, the `u` shortcut's file chooser. The fault 
 
 ### Hosted CI
 
-GitHub Actions [run 48622321615](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48622321615) completed with **success** for commit `b10251d2a2cd1f5531e5a1dd855164768c792c6f`, the last code change. Commit hashes were rewritten afterwards to correct the author; file contents are unchanged, so the run page shows the earlier hash.
+GitHub Actions [run 48633752879](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48633752879) completed with **success** for commit `b0faa4acb78d776967295ff55833174a06d4099d`. The job results below were recorded on an earlier run of the same code, before commit hashes were rewritten to correct the author.
 
 | Job | Result |
 | --- | --- |
@@ -69,16 +69,16 @@ File: D:\a\bluelens-soc\bluelens-soc\.bluelens\windows-ci.jsonl
 Open BlueLens, click Upload JSONL and select this file. No data was sent anywhere.
 ```
 
-These were real records on a GitHub-hosted machine, not the user's computer, and the file stayed on the runner. Each run gets a fresh machine, so the counts vary. [Run 48621225455](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48621225455) examined and exported 25 records and reported that its 25-record limit was reached.
+These were real records on a GitHub-hosted machine, not the user's computer, and the file stayed on the runner. Each run gets a fresh machine, so the counts vary. An earlier run examined and exported 25 records and reported that its 25-record limit was reached.
 
 Earlier runs on this branch found three real problems, each fixed and confirmed by a later run. Two earlier runs failed on Windows, and commit `9cd0daf` fixed both causes:
 
 - Binding a busy port there fails with WinError 10013, which the friendly message did not recognise.
 - A test left a SQLite connection open, and Windows refuses to delete an open file during temporary-folder cleanup.
 
-[Run 48616366772](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48616366772) confirmed the fix on every job.
+An earlier run confirmed the fix on every job.
 
-[Run 48621687073](https://github.com/Dosmaganbet/bluelens-soc/actions/runs/48621687073) failed once on Ubuntu with Python 3.11; its other five jobs passed. The SIGTERM test exited with -15. The startup banner was printed before the SIGTERM handler was installed, so a signal sent the moment the banner appeared could still meet the default action. Commit `616b614` installs the handler first and keeps the banner inside the same `try`. Locally, a stress run sent SIGTERM the moment the banner appeared. The old code exited uncleanly in 2 of 60 runs; the fixed code stopped cleanly in 300 of 300.
+An earlier run failed once on Ubuntu with Python 3.11; its other five jobs passed. The SIGTERM test exited with -15. The startup banner was printed before the SIGTERM handler was installed, so a signal sent the moment the banner appeared could still meet the default action. Commit `616b614` installs the handler first and keeps the banner inside the same `try`. Locally, a stress run sent SIGTERM the moment the banner appeared. The old code exited uncleanly in 2 of 60 runs; the fixed code stopped cleanly in 300 of 300.
 
 Documentation-only commits after the last code change have their own runs in Actions.
 
