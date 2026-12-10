@@ -1,87 +1,28 @@
-# Complete the remaining verification
+# Where to go next
 
-The project is configured for the private repository
-[`Dosmaganbet/bluelens-soc`](https://github.com/Dosmaganbet/bluelens-soc).
-Repository access is available. **All 86 local automated tests passed.** The
-remaining development-environment gaps are interactive browser verification,
-real screenshots, and optional Docker verification. Hosted CI results are checked
-separately against the exact uploaded commit.
+BlueLens SOC 2.0.0 is complete. Its checks are recorded in [verification.md](verification.md). This page lists optional next steps, each with what "done" means. Nothing here is needed to run or present the project.
 
-See [verification.md](verification.md) for the executed checks and their limits.
+## Before a demonstration
 
-## 1. Restore the supported browser preview
+1. Download `main` (Code → Download ZIP) or clone it, then start the application with `python -m bluelens` (Windows: `py -m bluelens`). [README.ru.md](README.ru.md) walks through it step by step in Russian.
+2. Rehearse the [first investigation](../README.md#a-first-investigation) with the suspicious training sample: open the high-severity case, save a note, export the report.
+3. To show real Windows logs, export them on that PC beforehand ([guide](real-windows-logs.ru.md)). Keep the file and its reports off GitHub: they contain real usernames and addresses.
 
-The cloud development environment returned this exact failure for both
-`sites-preview start` and `sites-preview status`:
+## Verification still open
 
-```text
-sites-previewd mailbox is unavailable at /tmp/sites-previewd/requests
-```
+| Step | How | Done when |
+| --- | --- | --- |
+| Firefox and Safari | `npx playwright install firefox webkit`, then `node scripts/browser_check.mjs --browser firefox` and `--browser webkit`. Or walk through the workflow by hand. | All 18 checks pass in each browser, or each difference is recorded and fixed. |
+| Screen reader | NVDA on Windows or VoiceOver on macOS: overview → investigations → case drawer → save → report. | Every control has a sensible name and every state change is announced; findings are recorded. |
+| In-app Windows import | On a Windows PC: Datasets → Windows Security log → Import from this PC. | The outcome is recorded in `verification.md`: events examined and imported, or the access message, and whether "Run as administrator" resolved it. |
+| Docker (only if wanted) | Add a Compose file that publishes the port on `127.0.0.1` only. | Startup, upload, restart persistence and report export work in the container before the README mentions it. |
 
-Restore the managed preview supervisor. In that environment, use the supported
-supervisor to start the project and open its cloud-browser preview; do not replace
-it with an unsupported browser/server path. On an ordinary local machine, clone
-the repository and use the documented Python launch command:
+## Extending the lab
 
-```bash
-git clone https://github.com/Dosmaganbet/bluelens-soc.git
-cd bluelens-soc
-python -m bluelens
-```
+The [learning guide](learning-guide.md#8-three-extension-exercises) has three exercises with acceptance criteria: a distributed-guessing detector, scoped identities with an allowlist, and measuring threshold tuning. Other directions that fit the design:
 
-Open `http://127.0.0.1:8765`. Use the same SQLite database across restarts when
-checking persistence. The runtime does not require Node.js, a cloud account or
-internet access after download.
+- **Another log source.** A converter for Linux `sshd` lines from `/var/log/auth.log`, built like `bluelens/windows_import.py`: read-only, with each original line kept as evidence.
+- **Per-host view.** Group alerts and failures by target host to spot one machine attacked from many sources.
+- **Case export bundle.** A ZIP with the report, the evidence lines and a SHA-256 manifest, so a case can be handed over with its integrity checkable.
 
-## 2. Execute the browser checklist
-
-Record actual outcomes, browser/version, viewport sizes and the tested commit.
-Source inspection and HTTP tests do not replace browser execution.
-
-1. Load `data/suspicious.jsonl` through the file picker. Confirm 55 valid events and three default alerts; verify the timeline and counters come from those events.
-2. Open each alert. Check rule explanation, interval, ATT&CK context, concrete evidence IDs and original line text. Follow an evidence reference into the event explorer.
-3. Change a filter and confirm the event table changes. Confirm all displayed timestamps clearly state UTC.
-4. Save an analyst note and change the status. Refresh, then restart the application with the same database and verify persistence.
-5. Export an investigation report. Open the downloaded HTML and inspect description, timeline, evidence, hypotheses, limitations and next steps. Confirm it contains the saved note/status.
-6. Raise thresholds above the synthetic episode sizes and confirm the alerts change; restore defaults. Load normal activity, then the empty file, and confirm the empty dataset shows zero events and zero alerts.
-7. Load the malformed fixture and confirm one accepted event, seven readable line errors, and no alerts. Confirm an oversized upload displays an error and does not replace the current dataset.
-8. Exercise malicious-looking strings as inert log and note text. Confirm no script executes and the raw evidence/report remains safely displayed.
-9. Check keyboard navigation, focus, loading/error states, and a small-screen viewport. Resolve any clipped controls or unusable tables.
-
-## 3. Add real screenshots
-
-After the checklist succeeds, capture the running application as:
-
-- `docs/screenshots/overview.png`
-- `docs/screenshots/investigation.png`
-
-Use synthetic training data. Do not substitute mockups for screenshots. Add the
-README image links, remove only the limitations that have actually been resolved,
-and update the verification record with the real outcomes.
-
-## 4. Optional Docker verification
-
-Docker was unavailable in the development environment, so no unverified Compose
-setup is included. The Python launch remains the supported route. If Docker is
-available in a later environment, a Compose addition should be tested for startup,
-loopback access, upload, restart persistence and report export before being
-advertised as supported.
-
-## 5. Save and verify follow-up changes
-
-Run the relevant checks after changes:
-
-```bash
-python -m unittest discover -s tests -v
-python -m compileall -q bluelens tests scripts
-```
-
-If Node.js is available, also run `node --check bluelens/static/app.js`. Node is
-optional for development syntax checking and is not a runtime requirement.
-
-Commit the verified changes and push to the project repository without force.
-Verify the new remote commit and files through GitHub, then check the
-[Actions run](https://github.com/Dosmaganbet/bluelens-soc/actions) for that exact
-SHA. Record the actual result; a workflow configuration or a passing local suite
-is not proof of hosted CI success. Preserve the repository's private visibility
-and do not alter unrelated repositories.
+When you change the code, run the checks from [verification.md](verification.md#rerun-the-checks), then update the record with what was actually executed. A workflow file or a passing local suite is not proof of a hosted CI run. Link the run for the exact commit.

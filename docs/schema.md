@@ -35,12 +35,16 @@ The parser rejects timezone-free timestamps, unknown `-00:00` offsets, invalid d
 | Nonblank row: 65,536 bytes | That row becomes a validation error. |
 | Duplicate JSON keys | That row becomes a validation error, including duplicate keys inside extra nested data. |
 | `NaN`, `Infinity`, `-Infinity`, numeric overflow such as `1e9999` | Rejected as nonfinite JSON numbers. |
-| Invalid UTF-8 or unpaired Unicode surrogate | That row becomes a validation error. |
+| Invalid UTF-8 anywhere in the file | The upload is refused and the current dataset is kept. |
+| UTF-16 (starts with byte-order mark `FF FE` or `FE FF`) | The upload is refused with an explanation and the current dataset is kept. |
+| Unpaired Unicode surrogate escape such as `\ud800` | That row becomes a validation error. |
 | Excessively deep JSON nesting | That row becomes a validation error. |
 
-Malformed JSON, missing fields and unsupported values generate a readable message and a 1-based `line_number`. JSON syntax errors include the column where parsing failed. Valid rows from the same permitted-size upload remain available for analysis. Invalid-row text is retained for display with a bounded length; invalid UTF-8 is shown with replacement characters. This display text is not a byte-for-byte archival copy of an invalid row.
+Malformed JSON, missing fields and unsupported values generate a readable message and a 1-based `line_number`. JSON syntax errors include the column where parsing failed. Valid rows from the same permitted-size upload remain available for analysis. Invalid-row text is retained for display with a bounded length. This display text is not a byte-for-byte archival copy of an invalid row.
 
-A UTF-8 byte-order mark is not part of the supported JSONL format; save files as UTF-8 without a BOM.
+A UTF-8 byte-order mark at the start of the file is accepted and ignored. Windows Notepad and PowerShell's `Out-File -Encoding utf8` can write one. The dataset's SHA-256 identity is computed over the exact bytes, BOM included.
+
+PowerShell's `>` redirection writes UTF-16, which is refused rather than misread. Use the bundled exporter (`python -m bluelens.windows_import`), or re-save the file as UTF-8.
 
 ## Stored event representation
 
@@ -63,7 +67,7 @@ Accepted records expose:
 
 `raw_line` preserves the accepted line's JSON text, excluding its LF/CRLF line terminator. `raw` preserves the parsed source object. `id` equals the physical source-line number, so blank and rejected rows can leave gaps. Sorting or filtering does not change those identifiers. IDs are meaningful within a dataset, not globally.
 
-Every alert's `evidence_ids` list points to accepted records. Consolidated failure alerts also contain `witness_ids`: one qualifying window that demonstrates the reported threshold within its configured time window.
+Every alert's `evidence_ids` list points to accepted records. Every alert also contains `witness_ids`: the qualifying window with the highest count, which demonstrates the reported threshold within the configured time window even when a consolidated alert spans longer. An alert's `id` is its rule name plus a SHA-256 digest of the rule and evidence, so the same evidence always yields the same ID and case notes stay attached to it.
 
 ## Detection settings
 
