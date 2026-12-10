@@ -1,9 +1,11 @@
 {
   "name": "bluelens-soc",
   "private": true,
-  "description": "Zero-dependency local Python application; dev script is for cloud preview only",
+  "description": "Developer checks only. BlueLens itself needs nothing but Python; Node.js is never required to run it.",
   "scripts": {
     "dev": "python -m bluelens --host 0.0.0.0 --port 4173 --db .preview/bluelens.sqlite3",
-    "check": "node --check bluelens/static/app.js"
+    "check": "node --check bluelens/static/i18n.js && node --check bluelens/static/app.js && node scripts/check_frontend.mjs",
+    "test:browser": "node scripts/browser_check.mjs",
+    "screenshots": "node scripts/browser_check.mjs --screenshots docs/screenshots && python scripts/shrink_screenshots.py docs/screenshots"
   }
 }

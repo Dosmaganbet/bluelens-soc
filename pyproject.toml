@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bluelens-soc"
+dynamic = ["version"]
+description = "Local, offline lab for investigating authentication logs with explainable detections."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{name = "Dosmaganbet"}]
+keywords = ["security", "soc", "blue-team", "authentication", "detection", "education"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+]
+# Runtime uses the Python standard library only.
+dependencies = []
+
+[project.scripts]
+bluelens = "bluelens.__main__:main"
+bluelens-windows-import = "bluelens.windows_import:main"
+
+[project.urls]
+Repository = "https://github.com/Dosmaganbet/bluelens-soc"
+
+[tool.setuptools]
+# The training datasets live in data/ for the repository and ship as bluelens/samples when installed.
+packages = ["bluelens", "bluelens.samples"]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+"bluelens.samples" = "data"
+
+[tool.setuptools.package-data]
+bluelens = ["static/*"]
+"bluelens.samples" = ["*.jsonl"]
+
+[tool.setuptools.dynamic]
+version = {attr = "bluelens.__version__"}
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "I"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["bluelens"]
+
+[tool.ruff.lint.per-file-ignores]
+# Analyst-facing prose, HTML report templates and test fixtures read better unwrapped.
+"bluelens/guidance.py" = ["E501"]
+"bluelens/reports.py" = ["E501"]
+"scripts/generate_data.py" = ["E501"]
+"tests/*" = ["E501"]

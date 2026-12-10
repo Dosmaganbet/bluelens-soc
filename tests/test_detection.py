@@ -1,6 +1,6 @@
 """Positive, negative and boundary tests without a third-party test runner."""
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
 import random
@@ -11,7 +11,7 @@ import unittest
 from bluelens.detection import DEFAULT_SETTINGS, MAX_LINE_BYTES, detect, parse_jsonl, validate_settings
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = datetime(2026, 1, 15, 8, tzinfo=timezone.utc)
+BASE = datetime(2026, 1, 15, 8, tzinfo=UTC)
 
 
 def row(seconds=0, user="aya.demo", source_ip="192.0.2.10", result="failure", **extra):

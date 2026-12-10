@@ -8,7 +8,7 @@ from __future__ import annotations
 import argparse
 import base64
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import ipaddress
 import json
 import os
@@ -117,7 +117,7 @@ def convert_event(xml_text: str) -> dict:
     timestamp = start + ("." + fraction[:6] if fraction else "") + zone
     try:
         timestamp = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
-        timestamp = timestamp.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        timestamp = timestamp.astimezone(UTC).isoformat().replace("+00:00", "Z")
     except (ValueError, OverflowError) as exc:
         raise ValueError("Invalid Windows timestamp.") from exc
     event = {
@@ -255,7 +255,7 @@ $events = @($records | Select-Object -First {max_events} | ForEach-Object {{ $_.
     try:
         completed = subprocess.run(
             [executable, "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120, check=False,
+            capture_output=True, timeout=120, check=False,
         )
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("Windows log query timed out. Try a smaller --hours value.") from exc
@@ -292,9 +292,11 @@ def main(argv=None) -> int:
     for reason, count in summary["skipped"].items():
         print(f"Skipped {reason}: {count}")
     if summary["limited"]:
-        print(f"LIMIT REACHED: only the newest {args.max_events} matching records were read; older activity is omitted.")
+        print(f"LIMIT REACHED: only the newest {args.max_events} matching records were read; "
+              "older activity is omitted.")
     if not summary["exported"]:
-        print("No usable network/remote logons with source IPs were found. This is not proof that the computer is safe.")
+        print("No usable network/remote logons with source IPs were found. "
+              "This is not proof that the computer is safe.")
         print("Local keyboard/unlock events, missing IPs and events not recorded by Windows are outside this snapshot.")
     print(f"File: {summary['output']}")
     print("Open BlueLens, click Upload JSONL and select this file. No data was sent anywhere.")

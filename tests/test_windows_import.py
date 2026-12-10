@@ -18,8 +18,8 @@ import unittest
 from unittest.mock import patch
 from xml.sax.saxutils import escape, quoteattr
 
-from bluelens.detection import detect, parse_jsonl
 from bluelens import windows_import
+from bluelens.detection import detect, parse_jsonl
 from bluelens.windows_import import SkippedEvent, convert_event, export_xml_events
 
 

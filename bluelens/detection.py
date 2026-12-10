@@ -8,7 +8,7 @@ when the consolidated interval exceeds the configured window.
 from __future__ import annotations
 
 from collections import Counter, defaultdict, deque
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha256
 import ipaddress
 import json
@@ -140,7 +140,7 @@ def _safe_unicode(value):
 
 def parse_time(value: str) -> datetime:
     """Parse a validated RFC 3339 timestamp into an aware UTC datetime."""
-    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(UTC)
 
 
 _time = parse_time
@@ -237,7 +237,8 @@ def _explanation(rule: str, peak: int, threshold: int, window: int) -> str:
 
 def _alert(rule, evidence, witness, threshold, window, peak):
     meta = _RULES[rule]
-    identity = {"rule": rule, "evidence": [(e["id"], e["timestamp"], e["source_ip"], e["user"], e["result"]) for e in evidence]}
+    identity = {"rule": rule,
+                "evidence": [(e["id"], e["timestamp"], e["source_ip"], e["user"], e["result"]) for e in evidence]}
     digest = sha256(json.dumps(identity, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:20]
     results = Counter(e["result"] for e in evidence)
     start, end = evidence[0]["timestamp"], evidence[-1]["timestamp"]

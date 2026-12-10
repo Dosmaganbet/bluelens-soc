@@ -13,7 +13,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    name: Lint and frontend contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ruff
+        run: pipx run ruff==0.16.9 check .
+      - name: Scripts compile, text keys exist in English and Russian, no unsafe DOM APIs
+        run: node scripts/check_frontend.mjs
+
   test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -34,9 +51,45 @@ jobs:
       - name: Python syntax
         run: python -m compileall -q bluelens tests scripts
       - name: JavaScript syntax
-        run: node --check bluelens/static/app.js
+        run: |
+          node --check bluelens/static/i18n.js
+          node --check bluelens/static/app.js
       - name: Unit and HTTP integration tests
         run: python -m unittest discover -s tests -v
+      - name: Install as a package
+        run: python -m pip install .
+      - name: Run the installed command outside the repository
+        working-directory: ${{ runner.temp }}
+        run: |
+          bluelens --version
+          python -c "import sys; from bluelens.store import sample_dir; names = sorted(p.name for p in sample_dir().glob('*.jsonl')); print(sample_dir(), names); sys.exit(len(names) != 5)"
       - name: Read real Windows Security log without changing it
         if: runner.os == 'Windows'
         run: python -m bluelens.windows_import --hours 168 --max-events 25 --output .bluelens/windows-ci.jsonl
+
+  browser:
+    name: Browser end-to-end check (Chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Drive the analyst workflow in a real browser
+        run: node scripts/browser_check.mjs --artifacts browser-failures
+        env:
+          PYTHON: python
+      - name: Keep screenshots of failed checks
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failures
+          path: browser-failures
+          if-no-files-found: ignore

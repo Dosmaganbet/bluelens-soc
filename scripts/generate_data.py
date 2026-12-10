@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Rebuild deterministic, fictional training logs (no detector imports)."""
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 import json
 from pathlib import Path
 import random
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = datetime(2026, 10, 15, 8, tzinfo=timezone.utc)
+BASE = datetime(2026, 10, 15, 8, tzinfo=UTC)
 
 
 def event(seconds, user="aya.demo", ip="192.0.2.10", result="failure", offset=0, host="lab-auth-01"):

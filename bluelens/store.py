@@ -6,7 +6,7 @@ database created by an earlier release keeps every dataset, note and status.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -14,8 +14,7 @@ import sqlite3
 import threading
 
 from . import __version__
-from .detection import (DEFAULT_SETTINGS, MAX_LINE_BYTES, detect, parse_jsonl, rule_catalog,
-                        summarize, validate_settings)
+from .detection import DEFAULT_SETTINGS, MAX_LINE_BYTES, detect, parse_jsonl, rule_catalog, summarize, validate_settings
 
 SCHEMA_VERSION = 2
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
@@ -29,7 +28,8 @@ SAMPLES = [
     {"id": "suspicious", "name": "Suspicious activity",
      "description": "Three patterns to investigate; all identities are fictional."},
     {"id": "normal", "name": "Routine sign-ins", "description": "Ordinary activity with occasional mistakes."},
-    {"id": "boundary", "name": "Window boundaries", "description": "Exact thresholds, time zones and out-of-order events."},
+    {"id": "boundary", "name": "Window boundaries",
+     "description": "Exact thresholds, time zones and out-of-order events."},
     {"id": "malformed", "name": "Validation lab", "description": "Valid events mixed with damaged lines."},
     {"id": "empty", "name": "Empty dataset", "description": "Zero events and zero suspicions."},
 ]
@@ -45,7 +45,7 @@ class APIError(Exception):
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def sample_dir() -> Path:
@@ -225,7 +225,7 @@ class Store:
     @staticmethod
     def _dataset_dict(row, active=None) -> dict:
         keys = ("id", "name", "created_at", "last_opened_at", "event_count", "error_count", "size_bytes", "source")
-        record = dict(zip(keys, row))
+        record = dict(zip(keys, row, strict=True))
         if active is not None:
             record["active"] = record["id"] == active
         return record
@@ -254,7 +254,8 @@ class Store:
         try:
             body.decode("utf-8")
         except UnicodeError as exc:
-            raise APIError("File is not valid UTF-8. Save it as UTF-8 JSONL; the current dataset was not changed.") from exc
+            raise APIError("File is not valid UTF-8. "
+                           "Save it as UTF-8 JSONL; the current dataset was not changed.") from exc
         try:
             parsed = parse_jsonl(body)
         except (UnicodeError, ValueError) as exc:

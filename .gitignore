@@ -8,3 +8,8 @@ __pycache__/
 .DS_Store
 node_modules/
 .preview/
+build/
+dist/
+*.egg-info/
+.ruff_cache/
+.mypy_cache/

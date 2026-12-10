@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import errno
 from pathlib import Path
+import signal
 import sys
 import threading
 import webbrowser
@@ -17,6 +18,11 @@ def _url(host: str, port: int) -> str:
     if ":" in shown and not shown.startswith("["):
         shown = f"[{shown}]"
     return f"http://{shown}:{port}"
+
+
+def _stop(signum, frame) -> None:
+    """Treat SIGTERM (service managers, containers) like Ctrl+C: finish requests, then exit."""
+    raise KeyboardInterrupt
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -65,6 +71,8 @@ def main(argv=None) -> int:
     print("  Local single-user lab. Press Ctrl+C to stop.", flush=True)
     if args.open:
         threading.Timer(0.4, webbrowser.open, args=(url,)).start()
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGTERM, _stop)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -5,7 +5,7 @@ All application data stays on the machine where this process runs.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -268,7 +268,7 @@ class Handler(BaseHTTPRequestHandler):
             raise APIError(str(exc), 502) from exc
         with self.store.lock:
             if summary["exported"]:
-                stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+                stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
                 self.store.ingest(content, f"windows-security-{stamp}Z.jsonl", source="windows")
             state = self.server.state()
         state["windows_import"] = {**summary, "hours": hours, "max_events": max_events}
@@ -309,7 +309,8 @@ class Handler(BaseHTTPRequestHandler):
             path = _printable(urlsplit(getattr(self, "path", "")).path)
             print(f"BlueLens: unexpected {type(exc).__name__} while handling {self.command} {path}",
                   file=sys.stderr, flush=True)
-            self.send_body(500, {"error": "Unexpected server error. Restart the application and check the dataset format."})
+            self.send_body(500, {"error": "Unexpected server error. "
+                                          "Restart the application and check the dataset format."})
 
     do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = handle_request
 

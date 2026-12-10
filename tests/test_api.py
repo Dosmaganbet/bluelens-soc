@@ -8,14 +8,13 @@ from __future__ import annotations
 
 import http.client
 import json
-import re
 from pathlib import Path
+import re
 import tempfile
 import threading
 import unittest
 
 from bluelens.server import create_server
-
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -258,7 +257,7 @@ class HTTPTests(unittest.TestCase):
     def test_report_orders_fractional_timestamps_chronologically(self):
         rows = [event(0) for _ in range(5)]
         stamps = ["2026-01-12T08:00:00.500Z", "2026-01-12T08:00:00Z", "2026-01-12T08:00:00.750Z", "2026-01-12T08:00:01Z", "2026-01-12T08:00:02Z"]
-        for row, stamp in zip(rows, stamps):
+        for row, stamp in zip(rows, stamps, strict=True):
             row["timestamp"] = stamp
         alert = self.upload(rows)["alerts"][0]
         status, _, body = self.request("GET", f"/api/reports/{alert['id']}")

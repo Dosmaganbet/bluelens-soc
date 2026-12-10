@@ -7,7 +7,7 @@ saved copy stays inert when opened later from disk.
 from __future__ import annotations
 
 import csv
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 import html
 import io
 
@@ -160,7 +160,7 @@ def _esc(value) -> str:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "")
+    return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "")
 
 
 def duration(seconds, lang: str = "en") -> str:

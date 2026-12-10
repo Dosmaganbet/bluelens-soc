@@ -10,9 +10,13 @@ import csv
 import http.client
 import io
 import json
+import os
 from pathlib import Path
+import signal
 import socket
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import threading
 from types import SimpleNamespace
@@ -26,6 +30,7 @@ from bluelens.guidance import GUIDANCE, explanation
 from bluelens.reports import csv_cell, duration
 from bluelens.server import create_server
 from bluelens.store import SCHEMA_VERSION, Store, clean_name, physical_line_count
+
 try:
     from test_windows_import import event_xml
 except ImportError:  # Run as ``python -m unittest tests.test_workspace``.
@@ -465,6 +470,25 @@ class CommandLineTests(unittest.TestCase):
     def test_invalid_port_is_rejected_before_binding(self):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(cli.main(["--port", "70000"]), 2)
+
+    @unittest.skipIf(os.name == "nt", "POSIX signals")
+    def test_sigterm_stops_the_server_cleanly(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            process = subprocess.Popen([sys.executable, "-m", "bluelens", "--port", "0", "--db", str(Path(directory) / "x.sqlite3")],
+                                       cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                while "Press Ctrl+C" not in (line := process.stdout.readline()):
+                    if not line:
+                        self.fail(f"BlueLens did not start: {process.stderr.read()}")
+                process.send_signal(signal.SIGTERM)
+                output, errors = process.communicate(timeout=10)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.communicate()
+        self.assertEqual(process.returncode, 0, errors)
+        self.assertIn("Your workspace is saved", output)
 
 
 if __name__ == "__main__":
