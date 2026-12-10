@@ -27,7 +27,7 @@ from bluelens import __main__ as cli
 from bluelens import server as server_module
 from bluelens.detection import DEFAULT_SETTINGS, RULES, detect, parse_jsonl
 from bluelens.guidance import GUIDANCE, explanation
-from bluelens.reports import csv_cell, duration
+from bluelens.reports import csv_cell, duration, plural
 from bluelens.server import create_server
 from bluelens.store import SCHEMA_VERSION, Store, clean_name, physical_line_count
 
@@ -181,6 +181,15 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(duration(75), "1 min 15 s")
         self.assertEqual(duration(86400), "24 h")
         self.assertEqual(duration(300, "ru"), "5 мин")
+
+    def test_plural_forms_follow_english_and_russian_rules(self):
+        english = {"one": "{n} line", "other": "{n} lines"}
+        russian = {"one": "{n} строка", "few": "{n} строки", "many": "{n} строк"}
+        self.assertEqual([plural("en", n, english) for n in (0, 1, 2)], ["0 lines", "1 line", "2 lines"])
+        self.assertEqual([plural("ru", n, russian) for n in (1, 2, 5, 11, 12, 21, 22, 25, 111)],
+                         ["1 строка", "2 строки", "5 строк", "11 строк", "12 строк", "21 строка", "22 строки",
+                          "25 строк", "111 строк"])
+        self.assertEqual(plural("en", 0, {"zero": "none", "one": "{n} x", "other": "{n} xs"}), "none")
 
     def test_guidance_covers_every_rule_and_matches_detector_text(self):
         for lang in ("en", "ru"):
@@ -387,6 +396,25 @@ class ReportTests(ServerCase):
         self.assertIn("Проверено.", report)
         self.assertEqual(report.count('<article id="line-'), len(alert["evidence_ids"]))
         self.assertIn("Исходная строка 1", report)
+
+
+    def test_reports_state_rule_logic_and_rejected_lines_in_plain_language(self):
+        state = self.api("POST", "/api/upload?name=mixed.jsonl", jsonl(SUSPICIOUS) + b"not json\n")
+        alert = next(a for a in state["alerts"] if a["rule_id"] == "brute_force")
+        self.api("PUT", f"/api/investigations/{alert['id']}", {"status": "investigating", "notes": "x"})
+        report = self.request("GET", f"/api/reports/{alert['id']}")[2].decode("utf-8")
+        self.assertIn("Failed attempts ≥ 5 within 5 min", report)
+        self.assertIn("1 line was rejected in this dataset", report)
+        self.assertIn("<td>1 character</td>", report)
+        self.assertIn('<td class="mono nw">192.0.2.44</td>', report)
+        russian = self.request("GET", f"/api/reports/{alert['id']}?lang=ru")[2].decode("utf-8")
+        self.assertIn("Неудачные попытки ≥ 5 за 5 мин", russian)
+        self.assertIn("отклонена 1 строка", russian)
+        self.assertIn("<td>1 символ</td>", russian)
+        summary = self.request("GET", "/api/reports/summary")[2].decode("utf-8")
+        self.assertIn('<span class="nw">2026-01-12T08:00:00Z</span> → <span class="nw">2026-01-12T08:05:00Z</span>',
+                      summary)
+        self.assertIn("1 line was rejected in this dataset", summary)
 
 
 class HostTests(ServerCase):
