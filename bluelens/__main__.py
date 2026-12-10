@@ -67,18 +67,20 @@ def main(argv=None) -> int:
         print(f"BlueLens: {exc}", file=sys.stderr)
         return 1
     url = _url(args.host, server.server_port)
-    print(f"BlueLens SOC {__version__}", flush=True)
-    print(f"  Interface: {url}", flush=True)
-    print(f"  Database:  {Path(args.db).resolve()}", flush=True)
-    if args.host not in ("127.0.0.1", "localhost", "::1"):
-        print("  Warning: bound beyond loopback. This single-user lab has no login; use trusted networks only.",
-              flush=True)
-    print("  Local single-user lab. Press Ctrl+C to stop.", flush=True)
-    if args.open:
-        threading.Timer(0.4, webbrowser.open, args=(url,)).start()
-    if threading.current_thread() is threading.main_thread():
-        signal.signal(signal.SIGTERM, _stop)
     try:
+        # Install the handler before announcing readiness, so a SIGTERM sent as soon as the banner
+        # appears still stops cleanly; inside the try, so one that arrives mid-banner does too.
+        if threading.current_thread() is threading.main_thread():
+            signal.signal(signal.SIGTERM, _stop)
+        print(f"BlueLens SOC {__version__}", flush=True)
+        print(f"  Interface: {url}", flush=True)
+        print(f"  Database:  {Path(args.db).resolve()}", flush=True)
+        if args.host not in ("127.0.0.1", "localhost", "::1"):
+            print("  Warning: bound beyond loopback. This single-user lab has no login; use trusted networks only.",
+                  flush=True)
+        print("  Local single-user lab. Press Ctrl+C to stop.", flush=True)
+        if args.open:
+            threading.Timer(0.4, webbrowser.open, args=(url,)).start()
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nBlueLens stopped. Your workspace is saved.", flush=True)
