@@ -12,7 +12,8 @@
  *   node scripts/browser_check.mjs
  *   node scripts/browser_check.mjs --screenshots docs/screenshots   # also refresh README images
  *
- * Options: --headed shows the browser; --artifacts DIR saves a screenshot of each failure.
+ * Options: --headed shows the browser; --artifacts DIR saves a screenshot of each failure;
+ * --browser firefox|webkit runs another engine (install it first with npx playwright install).
  * Python comes from $PYTHON, else python3 (python on Windows).
  */
 import {spawn} from 'node:child_process';
@@ -27,9 +28,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = join(ROOT, 'data');
 const require = createRequire(import.meta.url);
 
-let chromium;
+let playwright;
 try {
-  ({chromium} = require('playwright'));
+  playwright = require('playwright');
 } catch {
   console.error('Playwright is not installed. Run:\n  npm install --no-save playwright\n  npx playwright install chromium');
   process.exit(2);
@@ -43,6 +44,11 @@ const optionValue = name => {
 const HEADED = args.includes('--headed');
 const SCREENSHOTS = optionValue('--screenshots');
 const ARTIFACTS = optionValue('--artifacts');
+const ENGINE = optionValue('--browser') ?? 'chromium';
+if (!['chromium', 'firefox', 'webkit'].includes(ENGINE)) {
+  console.error(`Unknown --browser ${ENGINE}; use chromium, firefox or webkit.`);
+  process.exit(2);
+}
 const PYTHON = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
@@ -675,10 +681,10 @@ async function captureScreenshots(browser, work, folder) {
 
 /* ------------------------------------------------------------------ main */
 const work = mkdtempSync(join(tmpdir(), 'bluelens-browser-'));
-const browser = await chromium.launch({headless: !HEADED});
+const browser = await playwright[ENGINE].launch({headless: !HEADED});
 let exitCode = 0;
 try {
-  console.log('BlueLens browser check');
+  console.log(`BlueLens browser check (${ENGINE} ${browser.version()})`);
   await runChecks(browser, work);
   const failed = results.filter(result => !result.ok).length;
   console.log(failed ? `\n${failed} of ${results.length} checks failed.` : `\nAll ${results.length} checks passed.`);
